@@ -1,0 +1,655 @@
+/* ==========================================================================
+   SHARED HEADER AND SIDEBAR (SLIDE MENU) CSS
+   Aligns with the premium modern theme of System Implementation Platform
+   ========================================================================== */
+
+:root {
+  --sidebar-width: 320px;
+  --sidebar-bg: rgba(255, 255, 255, 0.95);
+  --header-height: 94px;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   1. SHARED HEADER LAYOUT
+   ────────────────────────────────────────────────────────────────────────── */
+.shared-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid #dbe3f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+  width: 100%;
+}
+
+.shared-header-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 24px;
+  min-height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.shared-header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Hamburger toggle */
+.sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar-toggle:hover,
+.sidebar-toggle:focus-visible {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #2563eb;
+  transform: scale(1.05);
+  outline: none;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
+}
+
+.sidebar-toggle svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+
+/* Back button in header (optional, standard across pages) */
+.shared-back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #475569;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  padding: 0;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.shared-back-button:hover,
+.shared-back-button:focus-visible {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #1e293b;
+  transform: translateX(-2px);
+  outline: none;
+}
+
+.shared-back-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Brand area */
+.shared-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.shared-brand-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2);
+  flex-shrink: 0;
+}
+
+.shared-brand-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.shared-brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.shared-brand-text h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #1e293b;
+  line-height: 1.25;
+}
+
+.shared-brand-text p {
+  margin: 1px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+/* Header Right */
+.shared-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* User Box / Profile Link in Header */
+.user-box.profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  transition: all 0.2s ease;
+}
+
+.user-box.profile-link:hover,
+.user-box.profile-link:focus-visible {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #2563eb;
+  transform: translateY(-1px);
+  outline: none;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
+  text-decoration: none !important;
+}
+
+.user-box.profile-link img {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  flex-shrink: 0 !important;
+}
+
+.user-box.profile-link svg {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  color: #64748b;
+  padding: 3px;
+  background: #f1f5f9;
+  border-radius: 50%;
+}
+
+.user-box.profile-link span {
+  white-space: nowrap;
+}
+
+
+/* ──────────────────────────────────────────────────────────────────────────
+   2. SLIDE SIDEBAR MENU
+   ────────────────────────────────────────────────────────────────────────── */
+.shared-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-right: 1px solid #dbe3f0;
+  box-shadow: 0 0 40px rgba(15, 23, 42, 0.15);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(-100%);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.shared-sidebar.active {
+  transform: translateX(0);
+}
+
+/* Overlay background */
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  z-index: 999;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.sidebar-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Sidebar Header Area */
+.sidebar-header {
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #eef2f6;
+}
+
+.sidebar-brand-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-brand-title span {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.sidebar-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: #f1f5f9;
+  color: #64748b;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sidebar-close-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+  transform: rotate(90deg);
+}
+
+.sidebar-close-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.2;
+}
+
+/* Scrollable container for sidebar content */
+.sidebar-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Sidebar profile card */
+.sidebar-profile-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f8faff 0%, #eff6ff 100%);
+  border: 1px solid #dbeafe;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #2563eb;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+  flex-shrink: 0;
+}
+
+.sidebar-profile-info {
+  min-width: 0;
+}
+
+.sidebar-profile-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-profile-email {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+/* Active Project Card */
+.sidebar-project-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+}
+
+.sidebar-project-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.sidebar-project-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1e293b;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Navigation items */
+.sidebar-nav-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  font-weight: 800;
+  margin-bottom: 8px;
+  padding-left: 8px;
+}
+
+.sidebar-menu-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sidebar-menu-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  text-decoration: none;
+}
+
+.sidebar-menu-link svg {
+  width: 20px;
+  height: 20px;
+  color: #64748b;
+  transition: color 0.2s ease, transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.sidebar-menu-link:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.sidebar-menu-link:hover svg {
+  color: #2563eb;
+  transform: translateX(1px);
+}
+
+/* Active Link Styling */
+.sidebar-menu-link.active {
+  background: #eff6ff;
+  color: #2563eb;
+  font-weight: 700;
+  border-left: 3px solid #2563eb;
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+  padding-left: 11px; /* Offset for border */
+}
+
+.sidebar-menu-link.active svg {
+  color: #2563eb;
+}
+
+/* Non-active links when project context is required */
+.sidebar-menu-link.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* Footer Section / Logout */
+.sidebar-footer {
+  padding: 20px;
+  border-top: 1px solid #eef2f6;
+}
+
+.logout-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.logout-link svg {
+  width: 20px;
+  height: 20px;
+  color: #dc2626;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.logout-link:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.logout-link:hover svg {
+  transform: translateX(2px);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   3. MOBILE RESPONSIVENESS AND COLLAPSED LAYOUTS
+   ────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .shared-header-container {
+    min-height: 80px;
+    padding: 0 16px;
+  }
+
+  .shared-brand-text h1 {
+    font-size: 15px;
+  }
+
+  .shared-brand-text p {
+    font-size: 11px;
+  }
+
+  .shared-brand-icon {
+    width: 36px;
+    height: 36px;
+  }
+  .shared-brand-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .notification-panel {
+    left: 0;
+    right: auto;
+  }
+
+  .notification-panel::before {
+    left: 15px;
+    right: auto;
+  }
+}
+
+@media (max-width: 540px) {
+  .shared-brand-text {
+    display: none; /* Hide brand text on tiny screens to fit toggle/profile */
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   4. NOTIFICATION AREA STYLES (GLOBAL)
+   ────────────────────────────────────────────────────────────────────────── */
+.notification-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.notification-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.notification-bell:hover,
+.notification-bell:focus-visible {
+  transform: translateY(-1px);
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #2563eb;
+  outline: none;
+  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.16);
+}
+
+.notification-bell.has-unread {
+  border-color: #f59e0b;
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.notification-bell.has-unread:hover,
+.notification-bell.has-unread:focus-visible {
+  border-color: #d97706;
+  background: #fde68a;
+  color: #92400e;
+}
+
+.notification-bell svg {
+  width: 22px;
+  height: 22px;
+}
+
+.notification-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #ef4444;
+}
+
+.notification-dot[hidden] {
+  display: none;
+}
+
+.notification-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 150;
+  width: min(300px, calc(100vw - 36px));
+  padding: 14px;
+  border: 1px solid #dbe3f0;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 20px 42px rgba(15, 23, 42, 0.16);
+}
+
+.notification-panel::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  right: 16px;
+  width: 12px;
+  height: 12px;
+  border-left: 1px solid #dbe3f0;
+  border-top: 1px solid #dbe3f0;
+  background: #ffffff;
+  transform: rotate(45deg);
+}
+
+.notification-panel[hidden] {
+  display: none;
+}
+
+.notification-panel__title {
+  margin: 0 0 6px;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.notification-panel__message {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+}

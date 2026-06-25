@@ -1,0 +1,373 @@
+{% load static asset_tags %}
+
+<!-- Shared Header Assets -->
+<link rel="stylesheet" href="{% versioned_static 'shared-header.css' %}">
+<script src="{% versioned_static 'shared-header.js' %}" defer></script>
+
+<!-- Header Markup -->
+<header class="shared-header">
+  <div class="shared-header-container">
+    
+    <div class="shared-header-left">
+      <!-- Toggle button for left slide menu -->
+      <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Buka menu navigasi" title="Buka menu navigasi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+        </svg>
+      </button>
+
+      <!-- Back button (contextual) -->
+      {% if request.resolver_match.url_name == 'profile_page' or request.resolver_match.url_name == 'pilih_project' %}
+        <button type="button" onclick="history.back()" class="shared-back-button" aria-label="Kembali" title="Kembali">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+        </button>
+      {% elif request.resolver_match.url_name == 'menu_fitur' %}
+        <a href="{% url 'pilih_project' %}" class="shared-back-button" aria-label="Kembali ke pilih project" title="Kembali ke pilih project">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+        </a>
+      {% else %}
+        <a href="{% if request.session.project_id %}{% url 'menu_fitur' %}{% else %}{% url 'pilih_project' %}{% endif %}" class="shared-back-button" aria-label="Kembali ke menu utama" title="Kembali ke menu utama">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+        </a>
+      {% endif %}
+
+      <!-- Brand -->
+      <div class="shared-brand">
+        {% with url_name=request.resolver_match.url_name %}
+          {% if url_name == 'implementation_log2' %}
+            <div class="shared-brand-icon" style="background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); box-shadow: 0 8px 20px rgba(29, 78, 216, 0.25);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75h6l3.75 3.75v12A1.5 1.5 0 0115.75 21h-8.5a1.5 1.5 0 01-1.5-1.5v-14A1.5 1.5 0 017.25 4h.25z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 3.75V7.5h3.75"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 11.25h6.5M8.25 14.25h6.5M8.25 17.25h4.5"/>
+              </svg>
+            </div>
+            <div class="shared-brand-text">
+              <h1>Implementation Log</h1>
+              <p>{{ request.session.project_name|default:"System Implementation Platform" }}</p>
+            </div>
+          {% elif url_name == 'model_transaction_log' %}
+            <div class="shared-brand-icon" style="background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); box-shadow: 0 8px 20px rgba(124, 58, 237, 0.25);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 5.25A2.25 2.25 0 016 3h12a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0118 21H6a2.25 2.25 0 01-2.25-2.25V5.25z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 7.5h7.5M8.25 12h7.5M8.25 16.5h4.5"/>
+              </svg>
+            </div>
+            <div class="shared-brand-text">
+              <h1>Model Transaction Logging</h1>
+              <p>{{ request.session.project_name|default:"System Implementation Platform" }}</p>
+            </div>
+          {% elif url_name == 'environment_monitoring' %}
+            <div class="shared-brand-icon" style="background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); box-shadow: 0 8px 20px rgba(8, 145, 178, 0.25);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h18M12 3c2.5 2.5 4 5.625 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.625-4-9s1.5-6.5 4-9z"/>
+              </svg>
+            </div>
+            <div class="shared-brand-text">
+              <h1>Environment Monitoring</h1>
+              <p>{{ request.session.project_name|default:"System Implementation Platform" }}</p>
+            </div>
+          {% elif url_name == 'maintenance_notes' %}
+            <div class="shared-brand-icon" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); box-shadow: 0 8px 20px rgba(217, 119, 6, 0.25);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5.25h6M9 3h6a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0115 21H9a2.25 2.25 0 01-2.25-2.25V5.25A2.25 2.25 0 019 3z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 9.75h6M9 13.5h6M9 17.25h4"/>
+              </svg>
+            </div>
+            <div class="shared-brand-text">
+              <h1>Maintenance Notes</h1>
+              <p>{{ request.session.project_name|default:"System Implementation Platform" }}</p>
+            </div>
+          {% elif url_name == 'performance_monitoring' %}
+            <div class="shared-brand-icon" style="background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%); box-shadow: 0 8px 20px rgba(159, 18, 57, 0.25);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 16.5l4.5-4.5 3 3 6-6"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.25 9h3v3"/>
+              </svg>
+            </div>
+            <div class="shared-brand-text">
+              <h1>Performance Monitoring</h1>
+              <p>{{ request.session.project_name|default:"System Implementation Platform" }}</p>
+            </div>
+          {% elif url_name == 'profile_page' %}
+            <div class="shared-brand-icon" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div class="shared-brand-text">
+              <h1>Profile Akun</h1>
+              <p>{{ request.session.project_name|default:"System Implementation Platform" }}</p>
+            </div>
+          {% elif url_name == 'pilih_project' %}
+            <div class="shared-brand-icon" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12s-3.75 6.75-9.75 6.75S2.25 12 2.25 12z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div class="shared-brand-text">
+              <h1>Pilih Project</h1>
+              <p>System Implementation Platform</p>
+            </div>
+          {% elif url_name == 'menu_fitur' %}
+            <div class="shared-brand-icon" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+              </svg>
+            </div>
+            <div class="shared-brand-text">
+              <h1>Dashboard Monitoring</h1>
+              <p>{{ request.session.project_name|default:"System Implementation Platform" }}</p>
+            </div>
+          {% elif url_name == 'tentang_kami' %}
+            <div class="shared-brand-icon" style="background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); box-shadow: 0 8px 20px rgba(219, 39, 119, 0.25);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 111.063.852l-.708 2.836a.75.75 0 001.063.852l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+              </svg>
+            </div>
+            <div class="shared-brand-text">
+              <h1>Tentang Kami</h1>
+              <p>{{ request.session.project_name|default:"System Implementation Platform" }}</p>
+            </div>
+          {% else %}
+            <div class="shared-brand-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75h6l3.75 3.75v12A1.5 1.5 0 0115.75 21h-8.5a1.5 1.5 0 01-1.5-1.5v-14A1.5 1.5 0 017.25 4h.25z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 3.75V7.5h3.75"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 11.25h6.5M8.25 14.25h6.5M8.25 17.25h4.5"/>
+              </svg>
+            </div>
+            <div class="shared-brand-text">
+              <h1>System Implementation Platform</h1>
+              <p>{{ request.session.project_name|default:"Dashboard Monitoring" }}</p>
+            </div>
+          {% endif %}
+        {% endwith %}
+      </div>
+    </div>
+
+    <div class="shared-header-right">
+      <!-- Notification wrap -->
+      <div class="notification-wrap">
+        <button
+          type="button"
+          class="notification-bell is-empty"
+          id="refinementBell"
+          title="Notifikasi refining project"
+          aria-label="Notifikasi refining project"
+          aria-expanded="false"
+          aria-controls="refinementNotificationPanel"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25H8.25m7.5 0a3.75 3.75 0 01-7.5 0m7.5 0h2.177c1.02 0 1.597-1.167.98-1.98A7.48 7.48 0 0117.25 10.5V9.75a5.25 5.25 0 00-10.5 0v.75a7.48 7.48 0 01-1.657 4.77c-.617.813-.04 1.98.98 1.98H8.25"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 4.8a1.5 1.5 0 013 0"/>
+          </svg>
+          <span class="notification-dot" style="display: none;" aria-hidden="true"></span>
+        </button>
+
+        <div class="notification-panel" id="refinementNotificationPanel" role="status" hidden>
+          <p class="notification-panel__title">Notifikasi</p>
+          <p class="notification-panel__message" id="refinementNotificationMessage">
+            Belum ada notifikasi refining project.
+          </p>
+        </div>
+      </div>
+
+      <!-- Profile Avatar and box link -->
+      <a href="{% url 'profile_page' %}" class="user-box profile-link" title="Buka profile page">
+        {% if request.user.profile.profile_picture %}
+          <img src="{{ request.user.profile.profile_picture.url }}" alt="Foto profil" />
+        {% else %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+          </svg>
+        {% endif %}
+        <span>{% if request.user.first_name %}{{ request.user.first_name }}{% else %}{{ request.user.username }}{% endif %}</span>
+      </a>
+    </div>
+
+  </div>
+</header>
+
+<!-- Sidebar Left Slide Menu -->
+<aside class="shared-sidebar" id="sharedSidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-brand-title">
+      <div class="shared-brand-icon" style="width: 32px; height: 32px; border-radius: 8px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="width: 18px; height: 18px;">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75h6l3.75 3.75v12A1.5 1.5 0 0115.75 21h-8.5a1.5 1.5 0 01-1.5-1.5v-14A1.5 1.5 0 017.25 4h.25z"/>
+        </svg>
+      </div>
+      <div class="sidebar-brand-copy">
+        <strong>Implementation</strong>
+        <span>Platform Monitoring</span>
+      </div>
+    </div>
+    <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Tutup menu navigasi" title="Tutup menu navigasi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="sidebar-content">
+    
+    <!-- User Profile Summary -->
+    <div class="sidebar-profile-card">
+      {% if request.user.profile.profile_picture %}
+        <img src="{{ request.user.profile.profile_picture.url }}" alt="Foto profil" class="sidebar-avatar" />
+      {% else %}
+        <div class="sidebar-avatar">
+          {% if request.user.first_name %}
+            {{ request.user.first_name|first|upper }}
+          {% else %}
+            {{ request.user.username|first|upper }}
+          {% endif %}
+        </div>
+      {% endif %}
+      <div class="sidebar-profile-info">
+        <span class="sidebar-profile-name">
+          {% if request.user.first_name %}{{ request.user.first_name }}{% else %}{{ request.user.username }}{% endif %}
+        </span>
+        <span class="sidebar-profile-email">
+          {{ request.user.email|default:request.user.username }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Active Project Details -->
+    <div class="sidebar-project-card">
+      <div class="sidebar-project-label">Project Terpilih</div>
+      <div class="sidebar-project-name" id="sidebarProjectName">
+        {% if request.session.project_id %}
+          {{ request.session.project_name|default:request.session.project_id }}
+        {% else %}
+          Belum ada project aktif
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Navigation catalog -->
+    <div>
+      <div class="sidebar-nav-label">Menu Utama</div>
+      <nav>
+        <ul class="sidebar-menu-list">
+          
+          <li>
+            <a href="{% url 'pilih_project' %}" class="sidebar-menu-link {% if request.resolver_match.url_name == 'pilih_project' %}active{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776" />
+              </svg>
+              <span>Pilih Project</span>
+            </a>
+          </li>
+
+          <li>
+            <a href="{% url 'menu_fitur' %}" class="sidebar-menu-link project-required {% if request.resolver_match.url_name == 'menu_fitur' %}active{% endif %} {% if not request.session.project_id %}disabled{% endif %}" {% if not request.session.project_id %}tabindex="-1"{% endif %}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+              </svg>
+              <span>Menu Dashboard</span>
+            </a>
+          </li>
+
+          <li>
+            <a href="{% url 'implementation_log2' %}" class="sidebar-menu-link project-required {% if request.resolver_match.url_name == 'implementation_log2' %}active{% endif %} {% if not request.session.project_id %}disabled{% endif %}" {% if not request.session.project_id %}tabindex="-1"{% endif %}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+              <span>Implementation Log</span>
+            </a>
+          </li>
+
+          <li>
+            <a href="{% url 'maintenance_notes' %}" class="sidebar-menu-link project-required {% if request.resolver_match.url_name == 'maintenance_notes' %}active{% endif %} {% if not request.session.project_id %}disabled{% endif %}" {% if not request.session.project_id %}tabindex="-1"{% endif %}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+              </svg>
+              <span>Maintenance Notes</span>
+            </a>
+          </li>
+
+          <li>
+            <a href="{% url 'model_transaction_log' %}" class="sidebar-menu-link project-required {% if request.resolver_match.url_name == 'model_transaction_log' %}active{% endif %} {% if not request.session.project_id %}disabled{% endif %}" {% if not request.session.project_id %}tabindex="-1"{% endif %}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V10.125" />
+              </svg>
+              <span>Model Transaction Log</span>
+            </a>
+          </li>
+
+          <li>
+            <a href="{% url 'environment_monitoring' %}" class="sidebar-menu-link project-required {% if request.resolver_match.url_name == 'environment_monitoring' %}active{% endif %} {% if not request.session.project_id %}disabled{% endif %}" {% if not request.session.project_id %}tabindex="-1"{% endif %}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 01-3-3V3.75a3 3 0 013-3h13.5a3 3 0 013 3v7.5a3 3 0 01-3 3m-13.5 0A3 3 0 002.25 17.25v3.75a3 3 0 003 3h13.5a3 3 0 003-3v-3.75a3 3 0 00-3-3M6.75 6.75h.008v.008H6.75V6.75zm.008 10.5h-.008v-.008h.008v.008z" />
+              </svg>
+              <span>Environment Monitoring</span>
+            </a>
+          </li>
+
+          <li>
+            <a href="{% url 'performance_monitoring' %}" class="sidebar-menu-link project-required {% if request.resolver_match.url_name == 'performance_monitoring' %}active{% endif %} {% if not request.session.project_id %}disabled{% endif %}" {% if not request.session.project_id %}tabindex="-1"{% endif %}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v5.25c0 .621-.504 1.125-1.125 1.125h-2.25A1.125 1.125 0 013 18.375v-5.25zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125v-9.75zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v14.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+              <span>Performance Monitoring</span>
+            </a>
+          </li>
+
+        </ul>
+      </nav>
+    </div>
+
+    <!-- Secondary navigation context -->
+    <div>
+      <div class="sidebar-nav-label">Sistem</div>
+      <nav>
+        <ul class="sidebar-menu-list">
+          
+          <li>
+            <a href="{% url 'profile_page' %}" class="sidebar-menu-link {% if request.resolver_match.url_name == 'profile_page' %}active{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>Profile Akun</span>
+            </a>
+          </li>
+
+          <li>
+            <a href="{% url 'tentang_kami' %}" class="sidebar-menu-link {% if request.resolver_match.url_name == 'tentang_kami' %}active{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 111.063.852l-.708 2.836a.75.75 0 001.063.852l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+              </svg>
+              <span>Tentang Kami</span>
+            </a>
+          </li>
+
+        </ul>
+      </nav>
+    </div>
+
+  </div>
+
+  <!-- Sidebar Footer area -->
+  <div class="sidebar-footer">
+    <a href="{% url 'logout' %}" class="logout-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+      </svg>
+      <span>Keluar Aplikasi</span>
+    </a>
+  </div>
+</aside>
+
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>

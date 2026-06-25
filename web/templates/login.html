@@ -1,0 +1,180 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - System Implementation Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% versioned_static 'login.css' %}">
+</head>
+<body>
+  <header class="auth-header">
+    <div class="auth-header-container">
+      <a href="{% url 'landing_page' %}" class="back-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
+        </svg>
+        <span>Kembali ke Beranda</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="auth-page">
+    <div class="auth-container">
+      <section class="auth-card">
+        <div class="auth-tabs">
+          <button class="tab-button active" type="button" id="loginTab">Login</button>
+          <button class="tab-button" type="button" id="registerTab">Buat Akun</button>
+        </div>
+
+        <div class="form-wrapper">
+          <form id="loginForm" class="auth-form active">
+            <h2>Login</h2>
+            <p class="form-subtitle">Masuk ke akun Anda untuk melanjutkan monitoring.</p>
+
+            <div class="form-group">
+              <label for="loginEmail">Email</label>
+              <input type="email" id="loginEmail" placeholder="Masukkan email" required />
+            </div>
+
+            <div class="form-group">
+              <label for="loginPassword">Password</label>
+              <input type="password" id="loginPassword" placeholder="Masukkan password" required />
+            </div>
+
+            <button type="submit" class="primary-button">Masuk</button>
+
+            <p class="switch-text">
+              Belum punya akun?
+              <button type="button" class="text-button" id="goRegister">Buat akun di sini</button>
+            </p>
+          </form>
+
+          <form id="registerForm" class="auth-form">
+            <h2>Buat Akun</h2>
+            <p class="form-subtitle">Daftarkan akun baru untuk mulai menggunakan platform.</p>
+
+            <div class="form-group">
+              <label for="registerName">Nama Lengkap</label>
+              <input type="text" id="registerName" placeholder="Masukkan nama lengkap" required />
+            </div>
+
+            <div class="form-group">
+              <label for="registerEmail">Email</label>
+              <input type="email" id="registerEmail" placeholder="Masukkan email" required />
+            </div>
+
+            <div class="form-group">
+              <label for="registerPassword">Password</label>
+              <input type="password" id="registerPassword" placeholder="Buat password" required />
+            </div>
+
+            <div class="form-group">
+              <label for="registerConfirmPassword">Konfirmasi Password</label>
+              <input type="password" id="registerConfirmPassword" placeholder="Ulangi password" required />
+            </div>
+
+            <button type="submit" class="primary-button">Buat Akun</button>
+
+            <p class="switch-text">
+              Sudah punya akun?
+              <button type="button" class="text-button" id="goLogin">Login di sini</button>
+            </p>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const loginTab = document.getElementById('loginTab');
+    const registerTab = document.getElementById('registerTab');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const goRegister = document.getElementById('goRegister');
+    const goLogin = document.getElementById('goLogin');
+
+    function showLogin() {
+      loginTab.classList.add('active');
+      registerTab.classList.remove('active');
+      loginForm.classList.add('active');
+      registerForm.classList.remove('active');
+    }
+
+    function showRegister() {
+      registerTab.classList.add('active');
+      loginTab.classList.remove('active');
+      registerForm.classList.add('active');
+      loginForm.classList.remove('active');
+    }
+
+    loginTab.addEventListener('click', showLogin);
+    registerTab.addEventListener('click', showRegister);
+    goRegister.addEventListener('click', showRegister);
+    goLogin.addEventListener('click', showLogin);
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+
+      try {
+        const response = await fetch('{% url "login_api" %}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+          window.location.href = '{% url "menu_fitur" %}';
+        } else {
+          alert(data.message || 'Login gagal!');
+        }
+      } catch (error) {
+        alert('Terjadi kesalahan sistem.');
+      }
+    });
+
+    registerForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = document.getElementById('registerName').value;
+      const email = document.getElementById('registerEmail').value;
+      const password = document.getElementById('registerPassword').value;
+      const confirmPassword = document.getElementById('registerConfirmPassword').value;
+
+      if (password !== confirmPassword) {
+        alert('Password tidak cocok!');
+        return;
+      }
+
+      try {
+        const response = await fetch('{% url "register_api" %}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify({ name, email, password })
+        });
+
+        const data = await response.json();
+        if (response.ok) {
+          alert('Registrasi berhasil! Silakan login.');
+          showLogin();
+        } else {
+          alert(data.message || 'Registrasi gagal!');
+        }
+      } catch (error) {
+        alert('Terjadi kesalahan sistem.');
+      }
+    });
+  </script>
+</body>
+</html>

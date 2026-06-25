@@ -1,0 +1,246 @@
+<!-- Notification Bell Component - Include this inside .header-right, before .user-box -->
+<div class="notif-bell-wrapper" style="position: relative; display: inline-flex; align-items: center;">
+  <button id="notifBellBtn" onclick="toggleNotifPopup()" title="Notifikasi" style="
+    background: none; border: none; cursor: pointer; position: relative;
+    padding: 8px; border-radius: 10px; transition: background 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  " onmouseover="this.style.background='rgba(0,0,0,0.05)'" onmouseout="this.style.background='none'">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+    </svg>
+    <span id="notifBadge" style="
+      display: none; position: absolute; top: -2px; right: -2px;
+      background: #dc2626; color: white; font-size: 11px; font-weight: 700;
+      min-width: 20px; height: 20px; border-radius: 50%;
+      line-height: 20px; text-align: center; padding: 0 5px;
+    ">0</span>
+  </button>
+
+  <!-- Notification Popup -->
+  <div id="notifPopup" style="
+    display: none; position: absolute; top: calc(100% + 8px); right: 0;
+    width: 380px; max-height: 480px; background: white;
+    border-radius: 16px; border: 1.5px solid #e2e8f0;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+    z-index: 10000; overflow: hidden;
+    animation: notifSlideIn 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  ">
+    <!-- Header -->
+    <div style="
+      padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #f1f5f9; background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+    ">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-weight: 800; font-size: 15px; color: #1e293b;">Notifikasi</span>
+        <span id="notifCountLabel" style="
+          background: #ef4444; color: white; font-size: 11px; font-weight: 700;
+          padding: 2px 8px; border-radius: 12px; display: none;
+        ">0</span>
+      </div>
+      <button onclick="markAllNotifRead()" style="
+        background: none; border: none; color: #667eea; font-size: 12px; font-weight: 700;
+        cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: background 0.2s;
+      " onmouseover="this.style.background='rgba(102,126,234,0.1)'" onmouseout="this.style.background='none'">
+        Tandai semua dibaca
+      </button>
+    </div>
+
+    <!-- Notification List -->
+    <div id="notifList" style="max-height: 400px; overflow-y: auto; padding: 8px;">
+      <div style="text-align: center; padding: 40px 20px; color: #94a3b8;">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin: 0 auto 12px; display: block; opacity: 0.4;">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <p style="font-size: 13px; margin: 0;">Belum ada notifikasi</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes notifPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+  @keyframes notifSlideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .notif-item { 
+    padding: 12px 16px; border-radius: 10px; cursor: pointer;
+    transition: background 0.15s; display: flex; gap: 12px; align-items: flex-start;
+    margin-bottom: 2px;
+  }
+  .notif-item:hover { background: #f8fafc; }
+  .notif-item.unread { background: #eff6ff; }
+  .notif-item.unread:hover { background: #dbeafe; }
+
+  .notif-content { flex: 1; min-width: 0; }
+  .notif-title { font-size: 13px; font-weight: 600; color: #1e293b; line-height: 1.4; margin-bottom: 2px; }
+  .notif-meta { font-size: 11px; color: #94a3b8; display: flex; gap: 8px; align-items: center; }
+  .notif-dot { width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; flex-shrink: 0; margin-top: 4px; }
+  #notifList::-webkit-scrollbar { width: 4px; }
+  #notifList::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+</style>
+
+<script>const SCRIPT_PREFIX = '{{ request.META.SCRIPT_NAME|default:"" }}';</script>
+<script>
+let notifPopupOpen = false;
+
+function toggleNotifPopup() {
+  const popup = document.getElementById('notifPopup');
+  notifPopupOpen = !notifPopupOpen;
+  popup.style.display = notifPopupOpen ? 'block' : 'none';
+  if (notifPopupOpen) loadNotifications();
+}
+
+// Close popup when clicking outside
+document.addEventListener('click', (e) => {
+  const wrapper = document.querySelector('.notif-bell-wrapper');
+  if (wrapper && !wrapper.contains(e.target) && notifPopupOpen) {
+    notifPopupOpen = false;
+    document.getElementById('notifPopup').style.display = 'none';
+  }
+});
+
+
+
+async function loadNotifications() {
+  try {
+    const res = await fetch(SCRIPT_PREFIX + '/api/notifications/', {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    const data = await res.json();
+    updateNotifBadge(data.unread_count);
+    renderNotifications(data.notifications);
+  } catch (e) {
+    console.error('Failed to load notifications:', e);
+  }
+}
+
+function updateNotifBadge(count) {
+  const badge = document.getElementById('notifBadge');
+  const label = document.getElementById('notifCountLabel');
+  if (count > 0) {
+    badge.style.display = 'block';
+    badge.textContent = count > 99 ? '99+' : count;
+    label.style.display = 'inline-block';
+    label.textContent = count;
+  } else {
+    badge.style.display = 'none';
+    label.style.display = 'none';
+  }
+}
+
+function renderNotifications(notifications) {
+  const list = document.getElementById('notifList');
+  if (!notifications.length) {
+    list.innerHTML = `
+      <div style="text-align: center; padding: 40px 20px; color: #94a3b8;">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin: 0 auto 12px; display: block; opacity: 0.4;">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <p style="font-size: 13px; margin: 0;">Belum ada notifikasi</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = notifications.map(n => `
+    <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="markNotifRead(${n.id}, this)">
+      ${!n.is_read ? '<div class="notif-dot"></div>' : '<div style="width: 8px; flex-shrink: 0;"></div>'}
+      <div class="notif-content">
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-meta">
+          <span>${n.created_at}</span>
+          ${n.project_name ? `<span>• ${n.project_name}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function markNotifRead(id, el) {
+  if (el) {
+    el.classList.remove('unread');
+    const dot = el.querySelector('.notif-dot');
+    if (dot) dot.style.display = 'none';
+  }
+  try {
+    await fetch(SCRIPT_PREFIX + '/api/notifications/mark-read/', {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCSRFToken(),
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: JSON.stringify({ ids: [id] })
+    });
+    // Refresh badge count
+    const res = await fetch(SCRIPT_PREFIX + '/api/notifications/?unread=1', { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const data = await res.json();
+    updateNotifBadge(data.unread_count);
+  } catch (e) {
+    console.error('Failed to mark notification as read:', e);
+  }
+}
+
+async function markAllNotifRead() {
+  try {
+    await fetch(SCRIPT_PREFIX + '/api/notifications/mark-read/', {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCSRFToken(),
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: JSON.stringify({ all: true })
+    });
+    updateNotifBadge(0);
+    document.querySelectorAll('.notif-item.unread').forEach(el => {
+      el.classList.remove('unread');
+      const dot = el.querySelector('.notif-dot');
+      if (dot) dot.style.display = 'none';
+    });
+  } catch (e) {
+    console.error('Failed to mark all as read:', e);
+  }
+}
+
+function getCSRFToken() {
+  // Try to get from cookie
+  const cookies = document.cookie.split(';');
+  for (let c of cookies) {
+    c = c.trim();
+    if (c.startsWith('csrftoken=')) return c.substring('csrftoken='.length);
+  }
+  // Try meta tag or hidden input
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  if (meta) return meta.getAttribute('content');
+  const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+  if (input) return input.value;
+  // Try from global CSRF variable
+  if (typeof CSRF !== 'undefined') return CSRF;
+  return '';
+}
+
+// Auto-load badge count on page load
+document.addEventListener('DOMContentLoaded', () => {
+  fetch(SCRIPT_PREFIX + '/api/notifications/', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    .then(r => r.json())
+    .then(data => updateNotifBadge(data.unread_count))
+    .catch(() => {});
+  
+  // Poll every 30 seconds for new notifications
+  setInterval(() => {
+    if (!document.hidden) {
+      fetch(SCRIPT_PREFIX + '/api/notifications/', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(r => r.json())
+        .then(data => updateNotifBadge(data.unread_count))
+        .catch(() => {});
+    }
+  }, 30000);
+});
+</script>

@@ -1,0 +1,135 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tentang Kami - System Implementation Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% versioned_static 'tentang-kami.css' %}">
+</head>
+<body>
+  <header class="about-header">
+    <div class="about-header-container">
+      <button type="button" onclick="history.back()" class="back-link" aria-label="Kembali">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="about-hero">
+    <div class="about-hero-background"></div>
+    <div class="about-hero-container">
+      <div class="about-hero-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 002.25-2.25V6.75a2.25 2.25 0 00-2.25-2.25H6.75A2.25 2.25 0 004.5 6.75v10.5a2.25 2.25 0 002.25 2.25zm.75-12h9v9h-9v-9z"/>
+        </svg>
+      </div>
+      <h1>Tentang Kami</h1>
+      <p>Mengenal lebih dekat platform, visi, dan tim di balik System Implementation Platform.</p>
+    </div>
+  </section>
+
+  <main class="about-main">
+    <div class="about-container">
+      <section class="about-card about-description">
+        <div class="section-title-row">
+          <div class="section-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+            </svg>
+          </div>
+          <h2>Tentang Aplikasi</h2>
+        </div>
+
+        <div class="about-text">
+          <p><strong>System Implementation Platform</strong> adalah platform manajemen terpadu untuk membantu proses implementasi, monitoring, dan pemeliharaan sistem cerdas secara lebih terstruktur, efisien, dan mudah dipahami.</p>
+        </div>
+      </section>
+
+      <section class="about-grid">
+        <article class="about-card">
+          <div class="section-title-row">
+            <div class="section-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+            </div>
+            <h2>Visi</h2>
+          </div>
+          <p class="vision-text">Menjadi platform implementasi sistem cerdas terdepan yang memberdayakan organisasi di seluruh Indonesia untuk mengadopsi teknologi AI secara efisien, transparan, dan berkelanjutan.</p>
+        </article>
+
+        <article class="about-card">
+          <div class="section-title-row">
+            <div class="section-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <h2>Misi</h2>
+          </div>
+          <ol class="mission-list">
+            <li>Menyederhanakan proses implementasi sistem cerdas dengan alat yang mudah digunakan.</li>
+            <li>Menyediakan monitoring real-time untuk memastikan keandalan sistem secara konsisten.</li>
+            <li>Mendukung kolaborasi tim lintas fungsi dalam mengelola siklus hidup AI.</li>
+            <li>Mendorong inovasi berbasis data melalui analitik yang mendalam dan actionable.</li>
+          </ol>
+        </article>
+      </section>
+
+      <section class="about-card contact-section">
+        <div class="section-title-row">
+          <div class="section-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>
+            </svg>
+          </div>
+          <h2>Hubungi Kami</h2>
+        </div>
+
+        <div class="team-grid">
+          <article class="team-card">
+            <div class="team-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+              </svg>
+            </div>
+            <h3>Tubagus Razan Habibie Al Jibran</h3>
+            <p>064102400034</p>
+          </article>
+
+          <article class="team-card">
+            <div class="team-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+              </svg>
+            </div>
+            <h3>Dimas Alip Priyono</h3>
+            <p>064102400032</p>
+          </article>
+
+          <article class="team-card">
+            <div class="team-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+              </svg>
+            </div>
+            <h3>Teuku Raziqa</h3>
+            <p>064102400004</p>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="about-footer">
+    <p>&copy; 2026 System Implementation Platform. All rights reserved.</p>
+  </footer>
+</body>
+</html>

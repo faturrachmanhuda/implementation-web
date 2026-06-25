@@ -1,0 +1,523 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Performance Monitoring - System Implementation Platform</title>
+  <meta name="description" content="Memantau kinerja sistem cerdas terpasang secara menyeluruh" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% versioned_static 'performance-monitoring.css' %}">
+</head>
+<body>
+
+  {% include 'includes/header.html' %}
+
+  <div class="stats-bar">
+    <div class="stats-container">
+      <div class="stat-card">
+        <span class="stat-number" id="statTotal">0</span>
+        <span class="stat-label">Total Record</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statAvgAcc">-</span>
+        <span class="stat-label">Avg Akurasi</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statAvgLatency">-</span>
+        <span class="stat-label">Avg Latency</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statAvgThroughput">-</span>
+        <span class="stat-label">Avg Throughput</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="page-main">
+    <div class="page-container">
+      <div class="card">
+        <div class="card-header">
+          <h2>Riwayat Performa Sistem</h2>
+        </div>
+
+        <div class="chart-note">
+          <span>Klik titik data pada grafik untuk melihat detail evaluasi.</span>
+        </div>
+
+        <div class="charts-layout">
+          <section class="chart-panel chart-panel-wide">
+            <div class="chart-panel__header">
+              <div>
+                <p class="chart-eyebrow">Kualitas Model</p>
+                <h3>Tren akurasi, presisi, recall, dan F1-score</h3>
+              </div>
+            </div>
+            <div class="chart-legend" id="qualityLegend"></div>
+            <div class="chart-surface" id="qualityChart"></div>
+          </section>
+
+          <section class="chart-panel">
+            <div class="chart-panel__header">
+              <div>
+                <p class="chart-eyebrow">Latency</p>
+                <h3>Kecepatan respons sistem</h3>
+              </div>
+            </div>
+            <div class="chart-surface chart-surface-compact" id="latencyChart"></div>
+          </section>
+
+          <section class="chart-panel">
+            <div class="chart-panel__header">
+              <div>
+                <p class="chart-eyebrow">Throughput</p>
+                <h3>Kapasitas request per detik</h3>
+              </div>
+            </div>
+            <div class="chart-surface chart-surface-compact" id="throughputChart"></div>
+          </section>
+
+          <section class="chart-panel">
+            <div class="chart-panel__header">
+              <div>
+                <p class="chart-eyebrow">Error Rate</p>
+                <h3>Persentase error sistem</h3>
+              </div>
+            </div>
+            <div class="chart-surface chart-surface-compact" id="errorRateChart"></div>
+          </section>
+
+          <section class="chart-panel">
+            <div class="chart-panel__header">
+              <div>
+                <p class="chart-eyebrow">Status Sistem</p>
+                <h3>Distribusi kondisi performa</h3>
+              </div>
+            </div>
+            <div class="chart-surface chart-surface-compact" id="statusChart"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- DETAIL MODAL -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3>Detail Performa Sistem</h3>
+        <button type="button" class="modal-close" id="btnCloseDetail" aria-label="Tutup detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <script>const SCRIPT_PREFIX = '{{ request.META.SCRIPT_NAME|default:"" }}';</script>
+<script>
+    let allData = [];
+    let filteredData = [];
+    let isLoadingData = false;
+    const REALTIME_REFRESH_MS = 2000;
+
+    const detailModal = document.getElementById('detailModal');
+    const detailContent = document.getElementById('detailContent');
+    const qualityChart = document.getElementById('qualityChart');
+    const qualityLegend = document.getElementById('qualityLegend');
+    const latencyChart = document.getElementById('latencyChart');
+    const throughputChart = document.getElementById('throughputChart');
+    const errorRateChart = document.getElementById('errorRateChart');
+    const statusChart = document.getElementById('statusChart');
+
+    const statusConfig = {
+      baik: { label: 'Baik', cls: 'badge-green' },
+      perlu_perhatian: { label: 'Perlu Perhatian', cls: 'badge-yellow' },
+      kritis: { label: 'Kritis', cls: 'badge-red' },
+    };
+
+    const qualitySeries = [
+      { key: 'akurasi', label: 'Akurasi', color: '#e11d48', formatter: (value) => `${value.toFixed(1)}%`, getValue: (item) => item.akurasi != null ? item.akurasi * 100 : null },
+      { key: 'presisi', label: 'Presisi', color: '#0ea5e9', formatter: (value) => `${value.toFixed(1)}%`, getValue: (item) => item.presisi != null ? item.presisi * 100 : null },
+      { key: 'recall', label: 'Recall', color: '#22c55e', formatter: (value) => `${value.toFixed(1)}%`, getValue: (item) => item.recall != null ? item.recall * 100 : null },
+      { key: 'f1_score', label: 'F1-Score', color: '#f59e0b', formatter: (value) => `${value.toFixed(1)}%`, getValue: (item) => item.f1_score != null ? item.f1_score * 100 : null },
+    ];
+
+    const metricSeries = {
+      latency: { label: 'Latency', color: '#ef4444', unit: ' ms', chart: latencyChart, formatter: (value) => `${Math.round(value)} ms`, getValue: (item) => item.latency_ms },
+      throughput: { label: 'Throughput', color: '#14b8a6', unit: ' req/s', chart: throughputChart, formatter: (value) => `${value.toFixed(1)} req/s`, getValue: (item) => item.throughput },
+      errorRate: { label: 'Error Rate', color: '#f97316', unit: '%', chart: errorRateChart, formatter: (value) => `${value.toFixed(2)}%`, getValue: (item) => item.error_rate },
+    };
+
+    async function loadData({ showError = true } = {}) {
+      if (isLoadingData) {
+        return;
+      }
+      isLoadingData = true;
+      try {
+        const res = await fetch(SCRIPT_PREFIX + '/api/performance/', {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!res.ok) throw new Error();
+        allData = await res.json();
+        refreshDataView();
+      } catch {
+        if (showError || !allData.length) {
+          allData = [];
+          filteredData = [];
+          updateStats([]);
+          renderAllCharts([]);
+        }
+      } finally {
+        isLoadingData = false;
+      }
+    }
+
+    function fmt(val, suffix = '') {
+      return val != null ? val + suffix : '-';
+    }
+
+    function fmtPct(val) {
+      return val != null ? (val * 100).toFixed(1) + '%' : '-';
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function parseRecordDate(item) {
+      const raw = item.tanggal_evaluasi ? `${item.tanggal_evaluasi}T00:00:00` : item.created_at;
+      const date = new Date(raw);
+      return Number.isNaN(date.getTime()) ? new Date() : date;
+    }
+
+    function formatAxisDate(item) {
+      return new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit',
+        month: 'short',
+      }).format(parseRecordDate(item));
+    }
+
+    function formatFullDate(item) {
+      return new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      }).format(parseRecordDate(item));
+    }
+
+    function sortByTimeline(data) {
+      return [...data].sort((a, b) => parseRecordDate(a) - parseRecordDate(b));
+    }
+
+    function niceMax(value) {
+      if (!value || value <= 0) return 1;
+      const padded = value * 1.1;
+      const magnitude = 10 ** Math.floor(Math.log10(padded));
+      return Math.ceil(padded / magnitude) * magnitude;
+    }
+
+    function renderEmptyChart(container, message = 'Belum ada data performa sistem.') {
+      container.innerHTML = `
+        <div class="chart-empty">
+          <strong>Belum ada grafik</strong>
+          <span>${escapeHtml(message)}</span>
+        </div>
+      `;
+    }
+
+    function renderLegend(container, items, data) {
+      const timeline = sortByTimeline(data);
+      container.innerHTML = items.map((item) => {
+        let latestValue = '-';
+        for (let i = timeline.length - 1; i >= 0; i -= 1) {
+          const value = item.getValue(timeline[i]);
+          if (value != null) {
+            latestValue = item.formatter(value);
+            break;
+          }
+        }
+        return `
+        <div class="legend-item">
+          <span class="legend-swatch" style="--legend-color:${item.color}"></span>
+          <span>${escapeHtml(item.label)}</span>
+          <strong>${escapeHtml(latestValue)}</strong>
+        </div>
+      `;
+      }).join('');
+    }
+
+    function createLineChart(container, dataset, options) {
+      const data = sortByTimeline(dataset);
+      const hasValue = data.some((item) => options.series.some((series) => series.getValue(item) != null));
+
+      if (!data.length || !hasValue) {
+        renderEmptyChart(container, 'Tambahkan record atau ubah filter untuk menampilkan grafik.');
+        return;
+      }
+
+      const width = options.compact ? 560 : 980;
+      const height = options.compact ? 300 : 380;
+      const padding = { top: 28, right: 22, bottom: 56, left: 56 };
+      const innerWidth = width - padding.left - padding.right;
+      const innerHeight = height - padding.top - padding.bottom;
+      const allValues = data.flatMap((item) => options.series.map((series) => series.getValue(item)).filter((value) => value != null));
+      const maxValue = options.maxValue ?? niceMax(Math.max(...allValues, 1));
+      const gridSteps = 4;
+      const xPosition = (index) => data.length === 1
+        ? padding.left + innerWidth / 2
+        : padding.left + (index * innerWidth) / (data.length - 1);
+      const yPosition = (value) => padding.top + innerHeight - (value / maxValue) * innerHeight;
+      const labelStep = Math.max(1, Math.ceil(data.length / 5));
+
+      const horizontalGrid = Array.from({ length: gridSteps + 1 }, (_, index) => {
+        const value = (maxValue / gridSteps) * index;
+        const y = yPosition(value);
+        return `
+          <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" class="chart-grid-line"></line>
+          <text x="${padding.left - 10}" y="${y + 4}" class="chart-grid-label">${escapeHtml(options.axisFormatter(value))}</text>
+        `;
+      }).reverse().join('');
+
+      const verticalGrid = data.map((_, index) => {
+        if (index % labelStep !== 0 && index !== data.length - 1) {
+          return '';
+        }
+        const x = xPosition(index);
+        return `<line x1="${x}" y1="${padding.top}" x2="${x}" y2="${height - padding.bottom}" class="chart-grid-line chart-grid-line-vertical"></line>`;
+      }).join('');
+
+      const verticalLabels = data.map((item, index) => {
+        if (index % labelStep !== 0 && index !== data.length - 1) {
+          return '';
+        }
+        const x = xPosition(index);
+        return `
+          <text x="${x}" y="${height - 16}" text-anchor="middle" class="chart-axis-label">${escapeHtml(formatAxisDate(item))}</text>
+        `;
+      }).join('');
+
+      const seriesMarkup = options.series.map((series) => {
+        const points = data
+          .map((item, index) => {
+            const value = series.getValue(item);
+            if (value == null) {
+              return null;
+            }
+            return {
+              item,
+              value,
+              x: xPosition(index),
+              y: yPosition(value),
+            };
+          })
+          .filter(Boolean);
+
+        if (!points.length) {
+          return '';
+        }
+
+        const pathData = points
+          .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
+          .join(' ');
+
+        const pointsMarkup = points.map((point) => `
+          <circle
+            cx="${point.x}"
+            cy="${point.y}"
+            r="4.5"
+            fill="${series.color}"
+            class="chart-point"
+            data-record-id="${point.item.id}"
+            stroke="white"
+            stroke-width="2"
+          >
+            <title>${escapeHtml(`${point.item.nama_sistem} • ${formatFullDate(point.item)} • ${series.label}: ${series.formatter(point.value)}`)}</title>
+          </circle>
+        `).join('');
+
+        const latestPoint = points[points.length - 1];
+        const latestText = series.formatter(latestPoint.value);
+        const latestLabelWidth = Math.max(58, latestText.length * 7 + 12);
+        const latestX = Math.min(latestPoint.x + 8, width - padding.right - latestLabelWidth - 2);
+        const latestY = Math.max(padding.top + 6, latestPoint.y - 24);
+
+        const latestMarkup = `
+          <g class="chart-last-label">
+            <rect x="${latestX}" y="${latestY}" width="${latestLabelWidth}" height="20" rx="8" fill="${series.color}" fill-opacity="0.14"></rect>
+            <text x="${latestX + (latestLabelWidth / 2)}" y="${latestY + 14}" text-anchor="middle" fill="${series.color}">${escapeHtml(latestText)}</text>
+          </g>
+        `;
+
+        return `
+          <g>
+            <path d="${pathData}" fill="none" stroke="${series.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+            ${pointsMarkup}
+            ${latestMarkup}
+          </g>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.ariaLabel)}">
+          ${horizontalGrid}
+          ${verticalGrid}
+          ${seriesMarkup}
+          ${verticalLabels}
+        </svg>
+      `;
+
+      container.querySelectorAll('[data-record-id]').forEach((element) => {
+        element.addEventListener('click', () => {
+          viewDetail(Number(element.dataset.recordId));
+        });
+      });
+    }
+
+    function renderStatusChart(data) {
+      if (!data.length) {
+        renderEmptyChart(statusChart, 'Belum ada data untuk distribusi status.');
+        return;
+      }
+
+      const statuses = [
+        { key: 'baik', label: 'Baik', color: '#22c55e' },
+        { key: 'perlu_perhatian', label: 'Perlu Perhatian', color: '#f59e0b' },
+        { key: 'kritis', label: 'Kritis', color: '#ef4444' },
+      ];
+
+      const counts = statuses.map((status) => ({
+        ...status,
+        count: data.filter((item) => item.status_sistem === status.key).length,
+      }));
+      const maxCount = Math.max(...counts.map((item) => item.count), 1);
+      const width = 520;
+      const height = 270;
+      const padding = { top: 20, right: 20, bottom: 54, left: 36 };
+      const innerWidth = width - padding.left - padding.right;
+      const innerHeight = height - padding.top - padding.bottom;
+      const barWidth = innerWidth / counts.length * 0.5;
+
+      const bars = counts.map((item, index) => {
+        const xCenter = padding.left + (innerWidth / counts.length) * index + innerWidth / counts.length / 2;
+        const barHeight = maxCount ? (item.count / maxCount) * innerHeight : 0;
+        const x = xCenter - barWidth / 2;
+        const y = padding.top + innerHeight - barHeight;
+
+        return `
+          <g class="status-bar-group">
+            <rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="14" fill="${item.color}" class="status-bar"></rect>
+            <text x="${xCenter}" y="${y - 8}" text-anchor="middle" class="chart-bar-value">${item.count}</text>
+            <text x="${xCenter}" y="${height - 18}" text-anchor="middle" class="chart-axis-label">${escapeHtml(item.label)}</text>
+          </g>
+        `;
+      }).join('');
+
+      statusChart.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Grafik distribusi status performa sistem">
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function renderAllCharts(data) {
+      renderLegend(qualityLegend, qualitySeries, data);
+      createLineChart(qualityChart, data, {
+        series: qualitySeries,
+        maxValue: 100,
+        compact: false,
+        axisFormatter: (value) => `${Math.round(value)}%`,
+        ariaLabel: 'Grafik kualitas model dari waktu ke waktu',
+      });
+      createLineChart(metricSeries.latency.chart, data, {
+        series: [metricSeries.latency],
+        compact: true,
+        axisFormatter: (value) => `${Math.round(value)}`,
+        ariaLabel: 'Grafik latency sistem',
+      });
+      createLineChart(metricSeries.throughput.chart, data, {
+        series: [metricSeries.throughput],
+        compact: true,
+        axisFormatter: (value) => `${value.toFixed(value < 10 ? 1 : 0)}`,
+        ariaLabel: 'Grafik throughput sistem',
+      });
+      createLineChart(metricSeries.errorRate.chart, data, {
+        series: [metricSeries.errorRate],
+        compact: true,
+        axisFormatter: (value) => `${value.toFixed(value < 10 ? 1 : 0)}%`,
+        ariaLabel: 'Grafik error rate sistem',
+      });
+      renderStatusChart(data);
+    }
+
+    function updateStats(data) {
+      document.getElementById('statTotal').textContent = data.length;
+      document.getElementById('statAvgAcc').textContent = '-';
+      document.getElementById('statAvgLatency').textContent = '-';
+      document.getElementById('statAvgThroughput').textContent = '-';
+      if (!data.length) return;
+      const withAcc = data.filter(d => d.akurasi != null);
+      document.getElementById('statAvgAcc').textContent = withAcc.length
+        ? (withAcc.reduce((s, d) => s + d.akurasi, 0) / withAcc.length * 100).toFixed(1) + '%' : '-';
+      const withLat = data.filter(d => d.latency_ms != null);
+      document.getElementById('statAvgLatency').textContent = withLat.length
+        ? Math.round(withLat.reduce((s, d) => s + d.latency_ms, 0) / withLat.length) + ' ms' : '-';
+      const withThr = data.filter(d => d.throughput != null);
+      document.getElementById('statAvgThroughput').textContent = withThr.length
+        ? (withThr.reduce((s, d) => s + d.throughput, 0) / withThr.length).toFixed(1) + '/s' : '-';
+    }
+
+    function refreshDataView() {
+      filteredData = [...allData];
+      updateStats(filteredData);
+      renderAllCharts(filteredData);
+    }
+
+    document.getElementById('btnCloseDetail').onclick = () => detailModal.classList.remove('active');
+    detailModal.addEventListener('click', (e) => { if (e.target === detailModal) detailModal.classList.remove('active'); });
+
+    function viewDetail(id) {
+      const item = allData.find(d => d.id === id);
+      if (!item) return;
+      const sc = statusConfig[item.status_sistem] || { label: item.status_sistem, cls: 'badge-blue' };
+      detailContent.innerHTML = `
+        <div class="detail-grid">
+          <div class="detail-item"><label>Nama Sistem</label><span>${escapeHtml(item.nama_sistem)}</span></div>
+          <div class="detail-item"><label>Tanggal Evaluasi</label><span>${escapeHtml(item.tanggal_evaluasi || '-')}</span></div>
+          <div class="detail-item"><label>Status</label><span class="badge ${sc.cls}">${sc.label}</span></div>
+          <div class="detail-item"><label>Akurasi</label><span>${fmtPct(item.akurasi)}</span></div>
+          <div class="detail-item"><label>Presisi</label><span>${fmtPct(item.presisi)}</span></div>
+          <div class="detail-item"><label>Recall</label><span>${fmtPct(item.recall)}</span></div>
+          <div class="detail-item"><label>F1-Score</label><span>${fmtPct(item.f1_score)}</span></div>
+          <div class="detail-item"><label>Latency</label><span>${fmt(item.latency_ms, ' ms')}</span></div>
+          <div class="detail-item"><label>Throughput</label><span>${fmt(item.throughput, ' req/s')}</span></div>
+          <div class="detail-item"><label>Error Rate</label><span>${item.error_rate != null ? item.error_rate + '%' : '-'}</span></div>
+        </div>
+        <div class="detail-section">
+          <label>Catatan Evaluasi</label>
+          <p>${escapeHtml(item.catatan || '-')}</p>
+        </div>
+      `;
+      detailModal.classList.add('active');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      setInterval(() => {
+        if (!document.hidden) {
+          loadData({ showError: false });
+        }
+      }, REALTIME_REFRESH_MS);
+    });
+  </script>
+</body>
+</html>

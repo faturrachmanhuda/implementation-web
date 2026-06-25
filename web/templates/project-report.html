@@ -1,0 +1,695 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan Project {{ project.id }} - System Implementation Platform</title>
+  <link rel="stylesheet" href="{% versioned_static 'project-report.css' %}">
+</head>
+<body>
+  <div class="screen-actions">
+    <a href="{% url 'pilih_project' %}" class="action-link">Kembali</a>
+    <button type="button" class="action-button" onclick="window.print()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 7.5V4.875A1.875 1.875 0 018.625 3h6.75a1.875 1.875 0 011.875 1.875V7.5" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18.75h12M6 14.25h12M7.5 21h9a1.5 1.5 0 001.5-1.5v-6.375A2.625 2.625 0 0015.375 10.5H8.625A2.625 2.625 0 006 13.125V19.5A1.5 1.5 0 007.5 21z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 10.5h.008v.008h-.008V10.5z" />
+      </svg>
+      Cetak PDF
+    </button>
+  </div>
+
+  <main class="report-page">
+    <header class="report-header">
+      <p class="report-kicker">System Implementation Platform</p>
+      <h1>Laporan Project</h1>
+      <h2>{{ project.nama }}</h2>
+      <div class="report-meta">
+        <span>ID Project: <strong>{{ project.id }}</strong></span>
+        <span>Tanggal Cetak: <strong>{{ generated_at }}</strong></span>
+        <span>Dicetak Oleh: <strong>{{ generated_by }}</strong></span>
+      </div>
+    </header>
+
+    <section class="report-section">
+      <h2>1. Identitas Project</h2>
+      <table class="detail-table">
+        <tbody>
+          <tr><th>ID Project</th><td>{{ project.id }}</td></tr>
+          <tr><th>Nama Project</th><td>{{ project.nama }}</td></tr>
+          <tr><th>Tanggal Buat</th><td>{{ project.created_at|default:"-" }}</td></tr>
+          <tr><th>Status</th><td>{{ project.status|default:"-" }}</td></tr>
+          <tr><th>Deadline</th><td>{{ project.deadline|default:"-" }}</td></tr>
+          <tr><th>Tim</th><td>{{ project.tim|default:"-" }}</td></tr>
+          <tr><th>Jumlah Anggota</th><td>{{ project.anggota|default:"-" }}</td></tr>
+          <tr><th>Deskripsi</th><td>{{ project.deskripsi|default:"-" }}</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="report-section">
+      <h2>2. Ringkasan Laporan</h2>
+      <table class="summary-table">
+        <tbody>
+          <tr>
+            <th>Total Record</th>
+            <td>{{ summary.total_records }}</td>
+            <th>Log Implementasi</th>
+            <td>{{ summary.logs }}</td>
+          </tr>
+          <tr>
+            <th>Maintenance Notes</th>
+            <td>{{ summary.notes }}</td>
+            <th>Transaksi Model</th>
+            <td>{{ summary.transactions }}</td>
+          </tr>
+          <tr>
+            <th>Environment Record</th>
+            <td>{{ summary.environment }}</td>
+            <th>Performance Record</th>
+            <td>{{ summary.performance }}</td>
+          </tr>
+          <tr>
+            <th>Rata-rata Akurasi</th>
+            <td>{{ summary.avg_accuracy }}</td>
+            <th>Rata-rata Latency</th>
+            <td>{{ summary.avg_latency }}</td>
+          </tr>
+          <tr>
+            <th>Rata-rata Confidence</th>
+            <td>{{ summary.avg_confidence }}</td>
+            <th>Rata-rata Response</th>
+            <td>{{ summary.avg_response }}</td>
+          </tr>
+          <tr>
+            <th>Model Teraktif</th>
+            <td>{{ summary.top_model_id }}</td>
+            <th>Tipe Input Terbanyak</th>
+            <td>{{ summary.top_input_type }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="report-section page-break">
+      <h2>3. Lampiran Grafik Performance Monitoring</h2>
+      <div class="chart-grid">
+        <figure class="chart-figure chart-wide">
+          <figcaption>Grafik 3.1 - Kualitas Model</figcaption>
+          <div id="performanceQualityChart" class="chart-canvas"></div>
+        </figure>
+        <figure class="chart-figure">
+          <figcaption>Grafik 3.2 - Latency</figcaption>
+          <div id="performanceLatencyChart" class="chart-canvas"></div>
+        </figure>
+        <figure class="chart-figure">
+          <figcaption>Grafik 3.3 - Throughput</figcaption>
+          <div id="performanceThroughputChart" class="chart-canvas"></div>
+        </figure>
+        <figure class="chart-figure">
+          <figcaption>Grafik 3.4 - Error Rate</figcaption>
+          <div id="performanceErrorChart" class="chart-canvas"></div>
+        </figure>
+        <figure class="chart-figure">
+          <figcaption>Grafik 3.5 - Distribusi Status</figcaption>
+          <div id="performanceStatusChart" class="chart-canvas"></div>
+        </figure>
+      </div>
+
+      <h3>Data Performance Monitoring</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Nama Sistem</th>
+            <th>Akurasi</th>
+            <th>Presisi</th>
+            <th>Recall</th>
+            <th>F1</th>
+            <th>Latency</th>
+            <th>Throughput</th>
+            <th>Error Rate</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in performance_records %}
+            <tr>
+              <td>{{ item.tanggal_display }}</td>
+              <td>{{ item.nama_sistem|default:"-" }}</td>
+              <td>{{ item.akurasi_display }}</td>
+              <td>{{ item.presisi_display }}</td>
+              <td>{{ item.recall_display }}</td>
+              <td>{{ item.f1_display }}</td>
+              <td>{{ item.latency_display }}</td>
+              <td>{{ item.throughput_display }}</td>
+              <td>{{ item.error_rate_display }}</td>
+              <td>{{ item.status_label }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="10" class="empty-cell">Belum ada data performance monitoring.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="report-section page-break">
+      <h2>4. Lampiran Grafik Environment Monitoring</h2>
+      <div class="chart-grid">
+        <figure class="chart-figure chart-wide">
+          <figcaption>Grafik 4.1 - Utilization CPU, Memory, dan Disk</figcaption>
+          <div id="environmentUtilChart" class="chart-canvas"></div>
+        </figure>
+        <figure class="chart-figure">
+          <figcaption>Grafik 4.2 - Response Time</figcaption>
+          <div id="environmentResponseChart" class="chart-canvas"></div>
+        </figure>
+        <figure class="chart-figure">
+          <figcaption>Grafik 4.3 - Distribusi Kondisi</figcaption>
+          <div id="environmentHealthChart" class="chart-canvas"></div>
+        </figure>
+      </div>
+
+      <h3>Data Environment Monitoring</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>CPU</th>
+            <th>Memory</th>
+            <th>Disk</th>
+            <th>Response Time</th>
+            <th>Uptime</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in environment_records %}
+            <tr>
+              <td>{{ item.timestamp_display }}</td>
+              <td>{{ item.cpu_display }}</td>
+              <td>{{ item.memory_display }}</td>
+              <td>{{ item.disk_display }}</td>
+              <td>{{ item.response_display }}</td>
+              <td>{{ item.uptime|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="empty-cell">Belum ada data environment monitoring.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="report-section page-break">
+      <h2>5. Lampiran Grafik Model Transaction Logging</h2>
+      <div class="chart-grid">
+        <figure class="chart-figure">
+          <figcaption>Grafik 5.1 - Jumlah Transaksi per Model</figcaption>
+          <div id="transactionModelChart" class="chart-canvas"></div>
+        </figure>
+        <figure class="chart-figure">
+          <figcaption>Grafik 5.2 - Distribusi Tipe Data Input</figcaption>
+          <div id="transactionInputTypeChart" class="chart-canvas"></div>
+        </figure>
+        <figure class="chart-figure">
+          <figcaption>Grafik 5.3 - Confidence Transaksi</figcaption>
+          <div id="transactionConfidenceChart" class="chart-canvas"></div>
+        </figure>
+        <figure class="chart-figure">
+          <figcaption>Grafik 5.4 - Waktu Inferensi</figcaption>
+          <div id="transactionInferenceChart" class="chart-canvas"></div>
+        </figure>
+        <figure class="chart-figure chart-wide">
+          <figcaption>Grafik 5.5 - Distribusi Prediksi Model</figcaption>
+          <div id="transactionPredictionChart" class="chart-canvas"></div>
+        </figure>
+      </div>
+
+      <h3>Data Model Transaction Logging</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>ID Transaksi</th>
+            <th>ID Model</th>
+            <th>Input</th>
+            <th>Prediksi</th>
+            <th>Label</th>
+            <th>Confidence</th>
+            <th>Inferensi</th>
+            <th>Sumber</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in transactions %}
+            <tr>
+              <td>{{ item.timestamp_display }}</td>
+              <td>{{ item.id_transaksi|default:"-" }}</td>
+              <td>{{ item.model_id|default:"-" }}</td>
+              <td>{{ item.tipe_data_input|default:"-" }}</td>
+              <td>{{ item.prediksi_model|default:"-" }}</td>
+              <td>{{ item.label_output|default:"-" }}</td>
+              <td>{{ item.confidence_display }}</td>
+              <td>{{ item.inference_display }}</td>
+              <td>{{ item.sumber_data|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="9" class="empty-cell">Belum ada data transaksi model.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="report-section page-break">
+      <h2>6. Log Implementasi</h2>
+      <div class="chart-grid compact-chart-grid">
+        <figure class="chart-figure">
+          <figcaption>Grafik 6.1 - Distribusi Status Log</figcaption>
+          <div id="logStatusChart" class="chart-canvas"></div>
+        </figure>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Aktivitas</th>
+            <th>Staff</th>
+            <th>Status</th>
+            <th>Versi</th>
+            <th>Hasil</th>
+            <th>Sistem</th>
+            <th>Lokasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in logs %}
+            <tr>
+              <td>{{ item.tanggal_display }}</td>
+              <td>{{ item.aktivitas|default:"-" }}</td>
+              <td>{{ item.penanggung_jawab|default:"-" }}</td>
+              <td>{{ item.status_label }}</td>
+              <td>{{ item.versi|default:"-" }}</td>
+              <td>{{ item.hasil_label }}</td>
+              <td>{{ item.nama_sistem|default:"-" }}</td>
+              <td>{{ item.lokasi_deployment|default:"-" }}</td>
+            </tr>
+            {% if item.catatan %}
+              <tr class="note-row"><td colspan="8"><strong>Catatan:</strong> {{ item.catatan }}</td></tr>
+            {% endif %}
+          {% empty %}
+            <tr><td colspan="8" class="empty-cell">Belum ada log implementasi.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <h3>Lampiran Gambar Log Implementasi</h3>
+      <div class="attachment-grid">
+        {% if has_log_images %}
+          {% for item in logs %}
+            {% for image_url in item.image_urls %}
+              <figure class="attachment-card">
+                <img src="{{ image_url }}" alt="Lampiran log {{ item.aktivitas }}">
+                <figcaption>{{ item.aktivitas|default:"Log Implementasi" }}</figcaption>
+              </figure>
+            {% endfor %}
+          {% endfor %}
+        {% else %}
+          <p class="empty-note">Belum ada lampiran gambar log implementasi.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="report-section page-break">
+      <h2>7. Maintenance Notes</h2>
+      <div class="chart-grid compact-chart-grid">
+        <figure class="chart-figure">
+          <figcaption>Grafik 7.1 - Distribusi Status Maintenance</figcaption>
+          <div id="noteStatusChart" class="chart-canvas"></div>
+        </figure>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Judul</th>
+            <th>Staff</th>
+            <th>Status</th>
+            <th>Lampiran</th>
+            <th>Deskripsi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in notes %}
+            <tr>
+              <td>{{ item.created_at }}</td>
+              <td>{{ item.judul|default:"-" }}</td>
+              <td>{{ item.staff|default:"-" }}</td>
+              <td>{{ item.status_label }}</td>
+              <td>{{ item.attachment_count }} file</td>
+              <td>{{ item.deskripsi|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="empty-cell">Belum ada catatan maintenance.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <h3>Lampiran Maintenance</h3>
+      <div class="attachment-grid">
+        {% if has_note_attachments %}
+          {% for item in notes %}
+            {% for attachment in item.attachments %}
+              {% if attachment.is_image %}
+                <figure class="attachment-card">
+                  <img src="{{ attachment.url }}" alt="{{ attachment.name }}">
+                  <figcaption>{{ item.judul }} - {{ attachment.name }}</figcaption>
+                </figure>
+              {% else %}
+                <div class="file-attachment">{{ item.judul }} - {{ attachment.name }}</div>
+              {% endif %}
+            {% endfor %}
+          {% endfor %}
+        {% else %}
+          <p class="empty-note">Belum ada lampiran maintenance.</p>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+
+  {{ chart_data|json_script:"report-data" }}
+  <script>
+    const REPORT_DATA = JSON.parse(document.getElementById('report-data').textContent);
+    const AUTO_PRINT = {{ auto_print|yesno:"true,false" }};
+
+    const CHART_COLORS = ['#1f2937', '#2563eb', '#047857', '#b45309', '#b91c1c', '#6b7280'];
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function renderEmpty(containerId, message) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = `<div class="chart-empty">${escapeHtml(message)}</div>`;
+    }
+
+    function getValues(data, series) {
+      return data.flatMap((item) => series.map((entry) => entry.value(item))).filter((value) => Number.isFinite(value));
+    }
+
+    function lineChart(containerId, data, series, options = {}) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const values = getValues(data, series);
+      if (!data.length || !values.length) {
+        renderEmpty(containerId, options.emptyMessage || 'Data grafik belum tersedia.');
+        return;
+      }
+
+      const width = 820;
+      const height = 280;
+      const padding = { top: 22, right: 28, bottom: 46, left: 54 };
+      const innerWidth = width - padding.left - padding.right;
+      const innerHeight = height - padding.top - padding.bottom;
+      const minValue = options.minValue ?? 0;
+      const rawMax = options.maxValue ?? Math.max(...values, 1);
+      const maxValue = rawMax === minValue ? rawMax + 1 : rawMax * 1.08;
+      const axisSteps = 4;
+
+      const xFor = (index) => padding.left + (data.length === 1 ? innerWidth / 2 : (index / (data.length - 1)) * innerWidth);
+      const yFor = (value) => padding.top + innerHeight - ((value - minValue) / (maxValue - minValue)) * innerHeight;
+
+      const gridLines = Array.from({ length: axisSteps + 1 }, (_, index) => {
+        const ratio = index / axisSteps;
+        const y = padding.top + innerHeight - ratio * innerHeight;
+        const value = minValue + ratio * (maxValue - minValue);
+        return `
+          <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" class="chart-grid-line"></line>
+          <text x="${padding.left - 10}" y="${y + 4}" text-anchor="end" class="chart-axis-text">${formatAxis(value, options.unit)}</text>
+        `;
+      }).join('');
+
+      const xLabels = data.map((item, index) => {
+        const shouldShow = data.length <= 5 || index === 0 || index === data.length - 1 || index === Math.floor((data.length - 1) / 2);
+        if (!shouldShow) return '';
+        return `<text x="${xFor(index)}" y="${height - 18}" text-anchor="middle" class="chart-axis-text">${escapeHtml(shortLabel(item.label))}</text>`;
+      }).join('');
+
+      const lines = series.map((entry, seriesIndex) => {
+        const points = data
+          .map((item, index) => {
+            const value = entry.value(item);
+            return Number.isFinite(value) ? `${xFor(index)},${yFor(value)}` : null;
+          })
+          .filter(Boolean)
+          .join(' ');
+        const color = entry.color || CHART_COLORS[seriesIndex % CHART_COLORS.length];
+        const dots = data.map((item, index) => {
+          const value = entry.value(item);
+          if (!Number.isFinite(value)) return '';
+          return `<circle cx="${xFor(index)}" cy="${yFor(value)}" r="3" fill="${color}"></circle>`;
+        }).join('');
+        return `
+          <polyline points="${points}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          ${dots}
+        `;
+      }).join('');
+
+      const legend = series.map((entry, index) => `
+        <span class="chart-legend-item">
+          <i style="background:${entry.color || CHART_COLORS[index % CHART_COLORS.length]}"></i>${escapeHtml(entry.label)}
+        </span>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="chart-legend">${legend}</div>
+        <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.ariaLabel || 'Grafik laporan')}">
+          <line x1="${padding.left}" y1="${padding.top}" x2="${padding.left}" y2="${height - padding.bottom}" class="chart-axis-line"></line>
+          <line x1="${padding.left}" y1="${height - padding.bottom}" x2="${width - padding.right}" y2="${height - padding.bottom}" class="chart-axis-line"></line>
+          ${gridLines}
+          ${lines}
+          ${xLabels}
+        </svg>
+      `;
+    }
+
+    function barChart(containerId, data, options = {}) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const items = data.filter((item) => item.count > 0);
+      if (!items.length) {
+        renderEmpty(containerId, options.emptyMessage || 'Data grafik belum tersedia.');
+        return;
+      }
+
+      const width = 820;
+      const height = 280;
+      const padding = { top: 22, right: 28, bottom: 58, left: 54 };
+      const innerWidth = width - padding.left - padding.right;
+      const innerHeight = height - padding.top - padding.bottom;
+      const maxCount = Math.max(...items.map((item) => item.count), 1);
+      const slot = innerWidth / items.length;
+      const barWidth = Math.min(88, slot * 0.56);
+
+      const bars = items.map((item, index) => {
+        const xCenter = padding.left + slot * index + slot / 2;
+        const barHeight = (item.count / maxCount) * innerHeight;
+        const x = xCenter - barWidth / 2;
+        const y = padding.top + innerHeight - barHeight;
+        const color = options.colors?.[index] || CHART_COLORS[index % CHART_COLORS.length];
+        return `
+          <rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" fill="${color}"></rect>
+          <text x="${xCenter}" y="${y - 8}" text-anchor="middle" class="chart-value-text">${item.count}</text>
+          <text x="${xCenter}" y="${height - 24}" text-anchor="middle" class="chart-axis-text">${escapeHtml(shortLabel(item.label))}</text>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.ariaLabel || 'Grafik batang laporan')}">
+          <line x1="${padding.left}" y1="${height - padding.bottom}" x2="${width - padding.right}" y2="${height - padding.bottom}" class="chart-axis-line"></line>
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function polarToCartesian(cx, cy, radius, angle) {
+      const radians = (angle - 90) * Math.PI / 180;
+      return {
+        x: cx + radius * Math.cos(radians),
+        y: cy + radius * Math.sin(radians),
+      };
+    }
+
+    function pieSlicePath(cx, cy, radius, startAngle, endAngle) {
+      const start = polarToCartesian(cx, cy, radius, endAngle);
+      const end = polarToCartesian(cx, cy, radius, startAngle);
+      const largeArc = endAngle - startAngle <= 180 ? 0 : 1;
+      return `M ${cx} ${cy} L ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArc} 0 ${end.x} ${end.y} Z`;
+    }
+
+    function pieChart(containerId, data, options = {}) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const items = data.filter((item) => item.count > 0);
+      if (!items.length) {
+        renderEmpty(containerId, options.emptyMessage || 'Data grafik belum tersedia.');
+        return;
+      }
+
+      const total = items.reduce((sum, item) => sum + item.count, 0);
+      const width = 820;
+      const height = 280;
+      const cx = 190;
+      const cy = 140;
+      const radius = 92;
+      let angle = 0;
+
+      const slices = items.map((item, index) => {
+        const size = (item.count / total) * 360;
+        const color = options.colors?.[index] || CHART_COLORS[index % CHART_COLORS.length];
+        const markup = items.length === 1
+          ? `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${color}"></circle>`
+          : `<path d="${pieSlicePath(cx, cy, radius, angle, angle + size)}" fill="${color}"></path>`;
+        angle += size;
+        return markup;
+      }).join('');
+
+      const legend = items.map((item, index) => {
+        const percent = total ? (item.count / total * 100).toFixed(1) : '0.0';
+        const y = 70 + index * 24;
+        const color = options.colors?.[index] || CHART_COLORS[index % CHART_COLORS.length];
+        return `
+          <rect x="360" y="${y - 10}" width="12" height="12" fill="${color}"></rect>
+          <text x="382" y="${y}" class="chart-axis-text">${escapeHtml(shortLabel(item.label, 24))}</text>
+          <text x="760" y="${y}" text-anchor="end" class="chart-value-text">${item.count} (${percent}%)</text>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.ariaLabel || 'Grafik pie laporan')}">
+          ${slices}
+          <circle cx="${cx}" cy="${cy}" r="42" fill="#ffffff"></circle>
+          <text x="${cx}" y="${cy + 5}" text-anchor="middle" class="chart-value-text">${total}</text>
+          ${legend}
+        </svg>
+      `;
+    }
+
+    function formatAxis(value, unit = '') {
+      if (Math.abs(value) >= 100) return `${Math.round(value)}${unit}`;
+      return `${Number(value).toFixed(value % 1 ? 1 : 0)}${unit}`;
+    }
+
+    function shortLabel(value) {
+      const label = String(value || '-');
+      return label.length > 16 ? `${label.slice(0, 15)}.` : label;
+    }
+
+    function countBy(data, key) {
+      const counts = {};
+      data.forEach((item) => {
+        const label = item[key] || '-';
+        counts[label] = (counts[label] || 0) + 1;
+      });
+      return Object.entries(counts).map(([label, count]) => ({ label, count }));
+    }
+
+    function topCounts(data, key, limit = 8) {
+      const items = countBy(data, key).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+      if (items.length <= limit) return items;
+      const shown = items.slice(0, limit - 1);
+      const others = items.slice(limit - 1).reduce((sum, item) => sum + item.count, 0);
+      return [...shown, { label: 'Lainnya', count: others }];
+    }
+
+    function classifyHealth(item) {
+      if ((item.cpu_usage ?? 0) >= 85 || (item.memory_usage ?? 0) >= 90 || (item.disk_usage ?? 0) >= 92 || (item.response_time ?? 0) >= 450) return 'Critical';
+      if ((item.cpu_usage ?? 0) >= 70 || (item.memory_usage ?? 0) >= 75 || (item.disk_usage ?? 0) >= 80 || (item.response_time ?? 0) >= 250) return 'Warning';
+      return 'Normal';
+    }
+
+    function renderCharts() {
+      lineChart('performanceQualityChart', REPORT_DATA.performance, [
+        { label: 'Akurasi', color: '#1d4ed8', value: (item) => item.akurasi },
+        { label: 'Presisi', color: '#047857', value: (item) => item.presisi },
+        { label: 'Recall', color: '#b45309', value: (item) => item.recall },
+        { label: 'F1 Score', color: '#6b7280', value: (item) => item.f1_score },
+      ], { maxValue: 100, unit: '%', emptyMessage: 'Belum ada data kualitas model.' });
+
+      lineChart('performanceLatencyChart', REPORT_DATA.performance, [
+        { label: 'Latency', color: '#b91c1c', value: (item) => item.latency_ms },
+      ], { unit: ' ms', emptyMessage: 'Belum ada data latency.' });
+
+      lineChart('performanceThroughputChart', REPORT_DATA.performance, [
+        { label: 'Throughput', color: '#047857', value: (item) => item.throughput },
+      ], { unit: '', emptyMessage: 'Belum ada data throughput.' });
+
+      lineChart('performanceErrorChart', REPORT_DATA.performance, [
+        { label: 'Error Rate', color: '#b45309', value: (item) => item.error_rate },
+      ], { unit: '%', emptyMessage: 'Belum ada data error rate.' });
+
+      barChart('performanceStatusChart', REPORT_DATA.performance_status_counts, { emptyMessage: 'Belum ada distribusi status performa.' });
+
+      lineChart('environmentUtilChart', REPORT_DATA.environment, [
+        { label: 'CPU', color: '#1d4ed8', value: (item) => item.cpu_usage },
+        { label: 'Memory', color: '#047857', value: (item) => item.memory_usage },
+        { label: 'Disk', color: '#b45309', value: (item) => item.disk_usage },
+      ], { maxValue: 100, unit: '%', emptyMessage: 'Belum ada data utilization.' });
+
+      lineChart('environmentResponseChart', REPORT_DATA.environment, [
+        { label: 'Response Time', color: '#1f2937', value: (item) => item.response_time },
+      ], { unit: ' ms', emptyMessage: 'Belum ada data response time.' });
+
+      barChart('environmentHealthChart', countBy(REPORT_DATA.environment.map((item) => ({ health: classifyHealth(item) })), 'health'), {
+        emptyMessage: 'Belum ada distribusi kondisi environment.',
+      });
+
+      barChart('transactionModelChart', topCounts(REPORT_DATA.transactions, 'model_id'), {
+        emptyMessage: 'Belum ada jumlah transaksi per model.',
+      });
+
+      pieChart('transactionInputTypeChart', topCounts(REPORT_DATA.transactions, 'tipe_data_input', 7), {
+        emptyMessage: 'Belum ada distribusi tipe data input.',
+      });
+
+      lineChart('transactionConfidenceChart', REPORT_DATA.transactions, [
+        { label: 'Confidence', color: '#1d4ed8', value: (item) => item.confidence_percent },
+      ], { maxValue: 100, unit: '%', emptyMessage: 'Belum ada data confidence.' });
+
+      lineChart('transactionInferenceChart', REPORT_DATA.transactions, [
+        { label: 'Waktu Inferensi', color: '#b91c1c', value: (item) => item.waktu_inferensi_ms },
+      ], { unit: ' ms', emptyMessage: 'Belum ada data waktu inferensi.' });
+
+      barChart('transactionPredictionChart', topCounts(REPORT_DATA.transactions, 'prediksi_model'), {
+        emptyMessage: 'Belum ada distribusi prediksi model.',
+      });
+
+      barChart('logStatusChart', REPORT_DATA.log_status_counts, { emptyMessage: 'Belum ada distribusi status log.' });
+      barChart('noteStatusChart', REPORT_DATA.note_status_counts, { emptyMessage: 'Belum ada distribusi status maintenance.' });
+    }
+
+    function waitForImages() {
+      const images = Array.from(document.images).filter((image) => !image.complete);
+      if (!images.length) return Promise.resolve();
+      return Promise.all(images.map((image) => new Promise((resolve) => {
+        image.addEventListener('load', resolve, { once: true });
+        image.addEventListener('error', resolve, { once: true });
+      })));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderCharts();
+      if (AUTO_PRINT) {
+        waitForImages().then(() => {
+          setTimeout(() => window.print(), 300);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

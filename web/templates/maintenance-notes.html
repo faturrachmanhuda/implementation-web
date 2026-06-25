@@ -1,0 +1,586 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maintenance Notes - System Implementation Platform</title>
+  <meta name="description" content="Catatan pemeliharaan sistem cerdas tersusun rapi dan mudah dipantau" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% versioned_static 'maintenance-notes.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+
+  {% include 'includes/header.html' %}
+
+  <div class="stats-bar">
+    <div class="stats-container">
+      <div class="stat-card">
+        <span class="stat-number" id="statTotal">0</span>
+        <span class="stat-label">Total Catatan</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statScheduled">0</span>
+        <span class="stat-label">Scheduled</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statProgress">0</span>
+        <span class="stat-label">On Progress</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statCompleted">0</span>
+        <span class="stat-label">Completed</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="page-main">
+    <div class="page-container">
+      <div class="card">
+        <div class="card-header">
+          <h2>Daftar Catatan Maintenance</h2>
+          <button class="btn-primary" id="btnTambah">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Tambah Catatan
+          </button>
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-grid">
+            <input type="date" id="filterTanggal" />
+            <input type="text" id="filterJudul" placeholder="Cari judul..." />
+            <select id="filterStatus">
+              <option value="">Semua Status</option>
+              <option value="scheduled">Scheduled</option>
+              <option value="on_progress">On Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+            <select id="filterFungsi">
+              <option value="">Semua Fungsi</option>
+            </select>
+          </div>
+          <div class="filter-actions">
+            <button onclick="applyFilter()" class="btn-filter-apply">Filter</button>
+            <button onclick="resetFilter()" class="btn-filter-reset">Reset</button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tanggal Dibuat</th>
+                <th>Judul</th>
+                <th>Fungsi</th>
+                <th>Staff</th>
+                <th>Deskripsi</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr><td colspan="7" class="empty-state">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FORM MODAL -->
+  <div class="modal-overlay" id="formModal">
+    <div class="modal modal-form">
+      <div class="modal-header">
+        <h3 id="modalTitle">Tambah Catatan Maintenance</h3>
+        <button class="modal-close" id="btnClose" aria-label="Tutup modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="mainForm" class="popup-form" enctype="multipart/form-data">
+        <div class="form-group">
+          <label for="noteJudul">Judul Maintenance</label>
+          <input type="text" id="noteJudul" placeholder="Contoh: Maintenance server inferensi" required />
+        </div>
+
+        <div class="form-group">
+          <label for="noteStatus">Status</label>
+          <select id="noteStatus">
+            <option value="scheduled">Scheduled</option>
+            <option value="on_progress">On Progress</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Fungsi Terkait <span style="font-weight:400;color:#94a3b8;font-size:0.85em">(dari Intelligence Creation — hanya yang sudah di-training)</span></label>
+          <div id="fungsiContainer" class="fungsi-checkbox-group">
+            <p class="fungsi-loading">Memuat daftar fungsi...</p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="noteStaff">Staff</label>
+          <input type="text" id="noteStaff" value="{% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}" readonly />
+        </div>
+
+        <div class="form-group">
+          <label for="noteDeskripsi">Deskripsi</label>
+          <textarea id="noteDeskripsi" rows="4" placeholder="Tuliskan detail maintenance yang perlu dilakukan..." required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Lampiran File/Gambar</label>
+          <div class="upload-area">
+            <input type="file" id="noteLampiran" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" />
+            <button type="button" class="btn-upload" onclick="document.getElementById('noteLampiran').click()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+              </svg>
+              Pilih File / Gambar
+            </button>
+            <div id="attachmentCount" class="file-count">Belum ada file dipilih</div>
+            <div class="attachment-hint">Saat edit, pilih file baru hanya jika Anda ingin mengganti lampiran yang sudah ada.</div>
+            <div id="imagePreviewContainer" class="image-preview-container"></div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="btnBatal">Batal</button>
+          <button type="submit" class="btn-primary">Simpan Catatan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DETAIL MODAL -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Detail Catatan</h3>
+        <button class="modal-close" id="btnCloseDetail" aria-label="Tutup detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <script>const SCRIPT_PREFIX = '{{ request.META.SCRIPT_NAME|default:"" }}';</script>
+<script>
+    const CSRF = '{{ csrf_token }}';
+    let editId = null;
+    let allData = [];
+    let isLoadingData = false;
+    const REALTIME_REFRESH_MS = 2000;
+
+    const tableBody = document.getElementById('tableBody');
+    const formModal = document.getElementById('formModal');
+    const detailModal = document.getElementById('detailModal');
+    const mainForm = document.getElementById('mainForm');
+    const noteLampiran = document.getElementById('noteLampiran');
+    const attachmentCount = document.getElementById('attachmentCount');
+    const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+    const currentStaffName = "{% if user.first_name %}{{ user.first_name|escapejs }}{% else %}{{ user.username|escapejs }}{% endif %}";
+    let visibleData = [];
+
+    const statusConfig = {
+      scheduled: { label: 'Scheduled', cls: 'badge-blue' },
+      on_progress: { label: 'On Progress', cls: 'badge-yellow' },
+      completed: { label: 'Completed', cls: 'badge-green' },
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function truncateText(value, maxLength = 80) {
+      const text = String(value ?? '');
+      return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
+    }
+
+    function setAttachmentMessage(message) {
+      attachmentCount.textContent = message;
+    }
+
+    function resetAttachmentInput(message = 'Belum ada file dipilih') {
+      noteLampiran.value = '';
+      setAttachmentMessage(message);
+      imagePreviewContainer.innerHTML = '';
+    }
+
+    function renderAttachmentCards(attachments) {
+      if (!attachments.length) {
+        return '<p class="detail-empty">Tidak ada lampiran.</p>';
+      }
+
+      return `
+        <div class="attachment-list">
+          ${attachments.map((attachment) => {
+            const safeName = escapeHtml(attachment.name || 'Lampiran');
+            const safeUrl = escapeHtml(attachment.url || '#');
+            const preview = attachment.is_image
+              ? `<img src="${safeUrl}" alt="${safeName}" class="attachment-preview" />`
+              : `<div class="attachment-file-badge">FILE</div>`;
+
+            return `
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="attachment-card">
+                ${preview}
+                <span class="attachment-name">${safeName}</span>
+                <span class="attachment-link">Buka lampiran</span>
+              </a>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function loadData({ showError = true } = {}) {
+      if (isLoadingData) {
+        return;
+      }
+      isLoadingData = true;
+      try {
+        const res = await fetch(SCRIPT_PREFIX + '/api/notes/', {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!res.ok) throw new Error();
+        allData = await res.json();
+        populateFungsiFilter();
+        applyFilter();
+      } catch {
+        if (showError || !allData.length) {
+          tableBody.innerHTML = '<tr><td colspan="6" class="empty-state">Gagal memuat catatan maintenance.</td></tr>';
+          visibleData = [];
+        }
+      } finally {
+        isLoadingData = false;
+      }
+    }
+
+    function renderTable(data) {
+      visibleData = data;
+      if (!data.length) {
+        tableBody.innerHTML = '<tr><td colspan="7" class="empty-state">Belum ada catatan maintenance.</td></tr>';
+        return;
+      }
+      tableBody.innerHTML = data.map(item => {
+        const sc = statusConfig[item.status] || { label: item.status, cls: 'badge-blue' };
+        const shortDesc = escapeHtml(truncateText(item.deskripsi, 80));
+        const funBadges = (item.fungsi || []).map(f => `<span class="badge badge-purple">${escapeHtml(f)}</span>`).join(' ') || '<span class="text-muted">—</span>';
+        return `
+        <tr>
+          <td>${escapeHtml(item.created_at)}</td>
+          <td><strong>${escapeHtml(item.judul)}</strong></td>
+          <td>${funBadges}</td>
+          <td>${escapeHtml(item.staff || '-')}</td>
+          <td class="desc-cell">${shortDesc}</td>
+          <td><span class="badge ${sc.cls}">${sc.label}</span></td>
+          <td>
+            <div class="action-group">
+              <button onclick="viewDetail(${item.id})" class="btn-icon btn-view" title="Detail">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </button>
+              <button onclick="editItem(${item.id})" class="btn-icon btn-edit" title="Edit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/></svg>
+              </button>
+              <button onclick="deleteItem(${item.id})" class="btn-icon btn-delete" title="Hapus">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updateStats(data) {
+      document.getElementById('statTotal').textContent = data.length;
+      document.getElementById('statScheduled').textContent = data.filter(d => d.status === 'scheduled').length;
+      document.getElementById('statProgress').textContent = data.filter(d => d.status === 'on_progress').length;
+      document.getElementById('statCompleted').textContent = data.filter(d => d.status === 'completed').length;
+    }
+
+    function applyFilter() {
+      const tgl = document.getElementById('filterTanggal').value;
+      const judul = document.getElementById('filterJudul').value.toLowerCase();
+      const status = document.getElementById('filterStatus').value;
+      const fungsiFilter = document.getElementById('filterFungsi').value;
+      const filtered = allData.filter(d => {
+        const matchJudul = !judul || d.judul.toLowerCase().includes(judul);
+        const matchStatus = !status || d.status === status;
+        const matchTanggal = !tgl || (d.created_at_iso || '').slice(0, 10) === tgl;
+        const matchFungsi = !fungsiFilter || (d.fungsi || []).includes(fungsiFilter);
+        return matchJudul && matchStatus && matchTanggal && matchFungsi;
+      });
+      renderTable(filtered);
+      updateStats(filtered);
+    }
+
+    function resetFilter() {
+      document.getElementById('filterTanggal').value = '';
+      document.getElementById('filterJudul').value = '';
+      document.getElementById('filterStatus').value = '';
+      document.getElementById('filterFungsi').value = '';
+      renderTable(allData);
+      updateStats(allData);
+    }
+
+    document.getElementById('btnTambah').onclick = async () => {
+      if (!cachedFungsiObjects) {
+        await fetchFungsiFromIC();
+      }
+
+      if (!cachedFungsiObjects || cachedFungsiObjects.length === 0) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Belum Ada Fitur',
+          html: '<p style="color:#64748b;">Pihak <strong>Intelligence Creation</strong> belum membuat model apapun untuk proyek ini.</p><p style="color:#94a3b8;font-size:0.9em;">Silakan tunggu hingga IC selesai membuat dan mengirimkan model.</p>',
+          confirmButtonText: 'Mengerti',
+          confirmButtonColor: '#3b82f6',
+        });
+        return;
+      }
+
+      // Filter to only show trained (is_saved) functions
+      const trainedFungsi = cachedFungsiObjects.filter(s => s.is_saved);
+      if (!trainedFungsi.length) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Belum Ada Fitur yang Siap',
+          html: '<p style="color:#64748b;">Ada fitur yang dibuat di IC, tetapi <strong>belum ada yang selesai di-training</strong>.</p><p style="color:#94a3b8;font-size:0.9em;">Catatan maintenance hanya bisa dibuat untuk fitur yang modelnya sudah ready.</p>',
+          confirmButtonText: 'Mengerti',
+          confirmButtonColor: '#f59e0b',
+        });
+        return;
+      }
+
+      editId = null;
+      document.getElementById('modalTitle').textContent = 'Tambah Catatan Maintenance';
+      mainForm.reset();
+      document.getElementById('noteStaff').value = currentStaffName;
+      resetAttachmentInput();
+      loadFungsiCheckboxes([]);
+      formModal.classList.add('active');
+    };
+
+    document.getElementById('btnBatal').onclick = () => {
+      formModal.classList.remove('active');
+      resetAttachmentInput();
+    };
+    document.getElementById('btnClose').onclick = () => {
+      formModal.classList.remove('active');
+      resetAttachmentInput();
+    };
+    document.getElementById('btnCloseDetail').onclick = () => detailModal.classList.remove('active');
+    formModal.addEventListener('click', (e) => {
+      if (e.target === formModal) {
+        formModal.classList.remove('active');
+        resetAttachmentInput();
+      }
+    });
+    detailModal.addEventListener('click', (e) => { if (e.target === detailModal) detailModal.classList.remove('active'); });
+
+    // Image preview on file select
+    noteLampiran.onchange = (e) => {
+      const files = Array.from(e.target.files);
+      const totalFiles = files.length;
+      setAttachmentMessage(totalFiles ? `${totalFiles} file dipilih` : 'Belum ada file dipilih');
+      
+      // Render image previews
+      imagePreviewContainer.innerHTML = '';
+      const imageFiles = files.filter(f => f.type.startsWith('image/'));
+      if (imageFiles.length > 0) {
+        imageFiles.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = document.createElement('img');
+            img.src = ev.target.result;
+            img.alt = file.name;
+            img.className = 'upload-preview-img';
+            img.title = file.name;
+            imagePreviewContainer.appendChild(img);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+    };
+
+    mainForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('judul', document.getElementById('noteJudul').value.trim());
+      formData.append('deskripsi', document.getElementById('noteDeskripsi').value.trim());
+      formData.append('status', document.getElementById('noteStatus').value);
+
+      // Collect selected fungsi
+      const selectedFungsi = [];
+      document.querySelectorAll('#fungsiContainer input[type="checkbox"]:checked').forEach(cb => {
+        selectedFungsi.push(cb.value);
+      });
+      formData.append('fungsi', JSON.stringify(selectedFungsi));
+
+      Array.from(noteLampiran.files).forEach((file) => {
+        formData.append('lampiran', file);
+      });
+
+      const url = editId ? `/api/notes/update/${editId}/` : '/api/notes/create/';
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': CSRF,
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: formData
+      });
+      if (res.ok) {
+        formModal.classList.remove('active');
+        resetAttachmentInput();
+        loadData();
+      } else {
+        const result = await res.json().catch(() => ({ message: 'Gagal menyimpan catatan.' }));
+        Swal.fire({ icon: 'error', title: 'Gagal', text: result.message || 'Gagal menyimpan catatan.' });
+      }
+    };
+
+    function viewDetail(id) {
+      const item = allData.find(d => d.id === id);
+      if (!item) return;
+      const sc = statusConfig[item.status] || { label: item.status, cls: 'badge-blue' };
+      document.getElementById('detailContent').innerHTML = `
+        <div class="detail-grid">
+          <div class="detail-item"><label>Judul</label><span>${escapeHtml(item.judul)}</span></div>
+          <div class="detail-item"><label>Staff</label><span>${escapeHtml(item.staff || '-')}</span></div>
+          <div class="detail-item"><label>Status</label><span class="badge ${sc.cls}">${sc.label}</span></div>
+          <div class="detail-item"><label>Fungsi</label><span>${(item.fungsi || []).map(f => `<span class="badge badge-purple">${escapeHtml(f)}</span>`).join(' ') || '-'}</span></div>
+          <div class="detail-item"><label>Dibuat</label><span>${escapeHtml(item.created_at)}</span></div>
+          <div class="detail-item"><label>Total Lampiran</label><span>${item.attachment_count || 0} file</span></div>
+        </div>
+        <div class="detail-section">
+          <label>Deskripsi</label>
+          <p>${escapeHtml(item.deskripsi)}</p>
+        </div>
+        <div class="detail-section">
+          <label>Lampiran</label>
+          ${renderAttachmentCards(item.attachments || [])}
+        </div>
+      `;
+      detailModal.classList.add('active');
+    }
+
+    function editItem(id) {
+      const item = allData.find(d => d.id === id);
+      if (!item) return;
+      editId = id;
+      document.getElementById('modalTitle').textContent = 'Edit Catatan Maintenance';
+      document.getElementById('noteJudul').value = item.judul;
+      document.getElementById('noteStaff').value = item.staff || currentStaffName;
+      document.getElementById('noteDeskripsi').value = item.deskripsi;
+      document.getElementById('noteStatus').value = item.status;
+      loadFungsiCheckboxes(item.fungsi || []);
+      resetAttachmentInput(
+        item.attachment_count
+          ? `Lampiran tersimpan: ${item.attachment_count} file. Pilih file baru jika ingin mengganti.`
+          : 'Belum ada file dipilih'
+      );
+      formModal.classList.add('active');
+    }
+
+    async function deleteItem(id) {
+      const result = await Swal.fire({
+        title: 'Hapus catatan ini?',
+        text: 'Aksi ini tidak dapat dikembalikan.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Hapus',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#ef4444',
+      });
+      if (!result.isConfirmed) return;
+      
+      const res = await fetch(`${SCRIPT_PREFIX}/api/notes/delete/${id}/`, {
+        method: 'DELETE',
+        headers: {
+          'X-CSRFToken': CSRF,
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      if (res.ok) {
+        loadData();
+      } else {
+        Swal.fire({ icon: 'error', title: 'Error', text: 'Gagal menghapus catatan.' });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      setInterval(() => {
+        if (!document.hidden) {
+          loadData({ showError: false });
+        }
+      }, REALTIME_REFRESH_MS);
+    });
+
+    // ── Fungsi Helpers ──
+    let cachedFungsiObjects = null;
+
+    async function fetchFungsiFromIC() {
+      if (cachedFungsiObjects) return cachedFungsiObjects.filter(s => s.is_saved).map(s => s.name);
+      try {
+        const res = await fetch(SCRIPT_PREFIX + '/api/notes/ic-functions/', {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          cachedFungsiObjects = data.systems || [];
+          return cachedFungsiObjects.filter(s => s.is_saved).map(s => s.name);
+        }
+      } catch(e) {
+        console.error('Failed to fetch IC functions:', e);
+      }
+      return [];
+    }
+
+    async function loadFungsiCheckboxes(selectedFungsi = []) {
+      const container = document.getElementById('fungsiContainer');
+      container.innerHTML = '<p class="fungsi-loading">Memuat daftar fungsi...</p>';
+      const fungsiList = await fetchFungsiFromIC();
+      if (!fungsiList.length) {
+        container.innerHTML = '<p class="fungsi-empty">Belum ada fungsi yang sudah di-training dari IC untuk proyek ini.</p>';
+        return;
+      }
+      container.innerHTML = fungsiList.map(name => {
+        const checked = selectedFungsi.includes(name) ? 'checked' : '';
+        const safeName = escapeHtml(name);
+        return `
+          <label class="fungsi-checkbox-label">
+            <input type="checkbox" value="${safeName}" ${checked} />
+            <span class="fungsi-checkbox-text">${safeName}</span>
+          </label>`;
+      }).join('');
+    }
+
+    function populateFungsiFilter() {
+      const filterEl = document.getElementById('filterFungsi');
+      const allFungsi = new Set();
+      allData.forEach(d => (d.fungsi || []).forEach(f => allFungsi.add(f)));
+      const currentVal = filterEl.value;
+      filterEl.innerHTML = '<option value="">Semua Fungsi</option>' +
+        [...allFungsi].sort().map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+      filterEl.value = currentVal;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Implementation Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% versioned_static 'landing-page.css' %}">
+</head>
+<body>
+  <nav id="navbar" class="navbar">
+    <div class="navbar-container">
+      <a href="{% url 'landing_page' %}" class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.05 4.575a1.575 1.575 0 10-3.15 0v3m3.15-3v-1.5a1.575 1.575 0 013.15 0v1.5m-3.15 0l.075 5.925m3.075-5.925a1.575 1.575 0 013.15 0v1.5m-3.15-1.5v5.925m3.15-5.925v3.75a48.624 48.624 0 01-.338 5.451M7.9 18.364a48.303 48.303 0 01-1.288-3.544M6.612 7.575a1.575 1.575 0 10-3.15 0v5.175a6.67 6.67 0 004.95 6.441A48.068 48.068 0 0012 20.904a48.07 48.07 0 003.588-.602 6.67 6.67 0 004.95-6.441V7.575a1.575 1.575 0 10-3.15 0"/>
+          </svg>
+        </div>
+        <span class="logo-text">System Implementation</span>
+      </a>
+
+      <div class="nav-links desktop-nav">
+        <a href="#hero">Beranda</a>
+        <a href="#features">Fitur</a>
+        <a href="#cta">Mulai</a>
+        <a href="{% url 'tentang_kami' %}" class="nav-button">Tentang Kami</a>
+      </div>
+
+      <button id="mobile-menu-btn" class="mobile-menu-button" type="button" aria-label="Buka menu navigasi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="mobile-menu" class="mobile-menu hidden">
+      <a href="#hero">Beranda</a>
+      <a href="#features">Fitur</a>
+      <a href="#cta">Mulai</a>
+      <a href="{% url 'tentang_kami' %}" class="nav-button mobile-nav-button">Tentang Kami</a>
+    </div>
+  </nav>
+
+  <main>
+    <section id="hero" class="hero-section">
+      <div class="hero-background hero-background-top"></div>
+      <div class="hero-background hero-background-bottom"></div>
+
+      <div class="hero-container">
+        <h1>System Implementation<br />Platform</h1>
+        <p>
+          Platform manajemen terpadu untuk memastikan implementasi dan pemeliharaan sistem cerdas berjalan optimal melalui monitoring berkelanjutan.
+        </p>
+
+        <div class="hero-actions">
+          <a href="{% url 'login' %}" class="primary-button">Mulai Monitoring</a>
+          <a href="#features" class="secondary-button">Lihat Fitur</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="features-section">
+      <div class="section-container">
+        <div class="section-header">
+          <span class="section-label">Fitur</span>
+          <h2>Fitur Utama Sistem</h2>
+          <p>Solusi komprehensif untuk setiap tahapan implementasi AI</p>
+        </div>
+
+        <div class="features-grid features-grid-top">
+          <article class="feature-card">
+            <div class="feature-icon">📊</div>
+            <h3>Implementation Log</h3>
+            <p>Merekam aktivitas implementasi sistem cerdas</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">🔄</div>
+            <h3>Model Transaction Logging</h3>
+            <p>Merekam data transaksi model baik fitur input maupun label output</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">🌍</div>
+            <h3>Environment Monitoring</h3>
+            <p>Merekam data lingkungan yang relevan dengan konteks implementasi sistem cerdas</p>
+          </article>
+        </div>
+
+        <div class="features-grid features-grid-bottom">
+          <article class="feature-card">
+            <div class="feature-icon">📝</div>
+            <h3>Maintenance Notes</h3>
+            <p>Merekam masukan catatan dari pemelihara sistem cerdas.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">📈</div>
+            <h3>Performance Monitoring</h3>
+            <p>Memantau kinerja sistem cerdas terpasang.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="cta" class="cta-section">
+      <div class="cta-background"></div>
+
+      <div class="cta-container">
+        <h2>Kelola Sistem Cerdas Anda<br />Secara Terpusat</h2>
+        <p>Solusi terpadu untuk implementasi dan pemeliharaan AI modern.</p>
+
+        <div class="cta-actions">
+          <a href="{% url 'login' %}" class="primary-button">Mulai Sekarang</a>
+          <a href="{% url 'tentang_kami' %}" class="light-button">Tentang Kami</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.05 4.575a1.575 1.575 0 10-3.15 0v3m3.15-3v-1.5a1.575 1.575 0 013.15 0v1.5m-3.15 0l.075 5.925m3.075-5.925a1.575 1.575 0 013.15 0v1.5m-3.15-1.5v5.925m3.15-5.925v3.75a48.624 48.624 0 01-.338 5.451M7.9 18.364a48.303 48.303 0 01-1.288-3.544M6.612 7.575a1.575 1.575 0 10-3.15 0v5.175a6.67 6.67 0 004.95 6.441A48.068 48.068 0 0012 20.904a48.07 48.07 0 003.588-.602 6.67 6.67 0 004.95-6.441V7.575a1.575 1.575 0 10-3.15 0"/>
+          </svg>
+        </div>
+        <span>System Implementation Platform</span>
+      </div>
+
+      <p class="footer-text">&copy; 2026 System Implementation Platform. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+
+    menuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        mobileMenu.classList.add('hidden');
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,525 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Environment Monitoring - System Implementation Platform</title>
+  <meta name="description" content="Monitoring data lingkungan sistem dalam mode read-only" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% versioned_static 'environment-monitoring.css' %}">
+</head>
+<body>
+
+  {% include 'includes/header.html' %}
+
+  <div class="stats-bar">
+    <div class="stats-container">
+      <div class="stat-card stat-cpu">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
+        </div>
+        <span class="stat-number" id="statCpu">-</span>
+        <span class="stat-label">Avg CPU Usage</span>
+      </div>
+      <div class="stat-card stat-mem">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 01-3-3m3 3a3 3 0 100 6h13.5a3 3 0 100-6m-16.5-3a3 3 0 013-3h13.5a3 3 0 013 3m-19.5 0a4.5 4.5 0 014.5-4.5h13.5a4.5 4.5 0 014.5 4.5v.75"/></svg>
+        </div>
+        <span class="stat-number" id="statMem">-</span>
+        <span class="stat-label">Avg Memory</span>
+      </div>
+      <div class="stat-card stat-disk">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 2.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125m16.5 2.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg>
+        </div>
+        <span class="stat-number" id="statDisk">-</span>
+        <span class="stat-label">Avg Disk Usage</span>
+      </div>
+      <div class="stat-card stat-resp">
+        <div class="stat-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <span class="stat-number" id="statResp">-</span>
+        <span class="stat-label">Avg Response Time</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="page-main">
+    <div class="page-container">
+      <div class="card">
+        <div class="card-header">
+          <h2>Riwayat Data Lingkungan</h2>
+        </div>
+
+
+
+        <div class="charts-layout">
+          <section class="chart-panel chart-panel-wide">
+            <div class="chart-panel__header">
+              <div>
+                <p class="chart-eyebrow">Utilization</p>
+                <h3>Tren CPU, Memory, dan Disk Usage</h3>
+              </div>
+            </div>
+            <div class="chart-legend" id="utilLegend"></div>
+            <div class="chart-surface" id="utilChart"></div>
+          </section>
+
+          <section class="chart-panel">
+            <div class="chart-panel__header">
+              <div>
+                <p class="chart-eyebrow">Latency</p>
+                <h3>Response Time</h3>
+              </div>
+            </div>
+            <div class="chart-surface chart-surface-compact" id="responseChart"></div>
+          </section>
+
+          <section class="chart-panel">
+            <div class="chart-panel__header">
+              <div>
+                <p class="chart-eyebrow">Health</p>
+                <h3>Distribusi Kondisi Sistem</h3>
+              </div>
+            </div>
+            <div class="chart-surface chart-surface-compact" id="healthChart"></div>
+          </section>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>CPU Usage</th>
+                <th>Memory Usage</th>
+                <th>Disk Usage</th>
+                <th>Response Time</th>
+                <th>Uptime</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr><td colspan="7" class="empty-state">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Detail Record Lingkungan</h3>
+        <button type="button" class="modal-close" id="btnCloseDetail" aria-label="Tutup detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <script>const SCRIPT_PREFIX = '{{ request.META.SCRIPT_NAME|default:"" }}';</script>
+<script>
+    let allData = [];
+    let isLoadingData = false;
+    const REALTIME_REFRESH_MS = 2000;
+    const tableBody = document.getElementById('tableBody');
+    const detailModal = document.getElementById('detailModal');
+    const detailContent = document.getElementById('detailContent');
+    const utilLegend = document.getElementById('utilLegend');
+    const utilChart = document.getElementById('utilChart');
+    const responseChart = document.getElementById('responseChart');
+    const healthChart = document.getElementById('healthChart');
+
+    const utilSeries = [
+      { key: 'cpu_usage', label: 'CPU', color: '#2563eb', formatter: (v) => `${v.toFixed(1)}%` },
+      { key: 'memory_usage', label: 'Memory', color: '#be185d', formatter: (v) => `${v.toFixed(1)}%` },
+      { key: 'disk_usage', label: 'Disk', color: '#ca8a04', formatter: (v) => `${v.toFixed(1)}%` },
+    ];
+
+    function gaugeColor(val) {
+      if (val >= 90) return 'var(--danger)';
+      if (val >= 70) return 'var(--warning)';
+      return 'var(--success)';
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function parseRecordDate(item) {
+      const date = new Date(item.timestamp);
+      return Number.isNaN(date.getTime()) ? new Date() : date;
+    }
+
+    function formatAxisDate(item) {
+      return new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit',
+        month: 'short',
+      }).format(parseRecordDate(item));
+    }
+
+    function sortByTimeline(data) {
+      return [...data].sort((a, b) => parseRecordDate(a) - parseRecordDate(b));
+    }
+
+    function niceMax(value) {
+      if (!value || value <= 0) return 1;
+      const padded = value * 1.1;
+      const magnitude = 10 ** Math.floor(Math.log10(padded));
+      return Math.ceil(padded / magnitude) * magnitude;
+    }
+
+    function renderLegend(container, items, data) {
+      const timeline = sortByTimeline(data);
+      container.innerHTML = items.map((item) => {
+        let latestValue = '-';
+        for (let i = timeline.length - 1; i >= 0; i -= 1) {
+          const value = timeline[i][item.key];
+          if (value != null) {
+            latestValue = item.formatter(value);
+            break;
+          }
+        }
+        return `
+          <div class="legend-item">
+            <span class="legend-swatch" style="--legend-color:${item.color}"></span>
+            <span>${escapeHtml(item.label)}</span>
+            <strong>${escapeHtml(latestValue)}</strong>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderEmptyChart(container, message = 'Belum ada data untuk ditampilkan.') {
+      container.innerHTML = `
+        <div class="chart-empty">
+          <strong>Belum ada grafik</strong>
+          <span>${escapeHtml(message)}</span>
+        </div>
+      `;
+    }
+
+    function createLineChart(container, dataset, options) {
+      const data = sortByTimeline(dataset);
+      const hasValue = data.some((item) => options.series.some((series) => item[series.key] != null));
+
+      if (!data.length || !hasValue) {
+        renderEmptyChart(container, 'Tambahkan data dummy atau cek koneksi API.');
+        return;
+      }
+
+      const width = options.compact ? 560 : 980;
+      const height = options.compact ? 300 : 380;
+      const padding = { top: 28, right: 22, bottom: 56, left: 56 };
+      const innerWidth = width - padding.left - padding.right;
+      const innerHeight = height - padding.top - padding.bottom;
+      const allValues = data.flatMap((item) => options.series.map((series) => item[series.key]).filter((value) => value != null));
+      const maxValue = options.maxValue ?? niceMax(Math.max(...allValues, 1));
+      const gridSteps = 4;
+      const xPosition = (index) => data.length === 1
+        ? padding.left + innerWidth / 2
+        : padding.left + (index * innerWidth) / (data.length - 1);
+      const yPosition = (value) => padding.top + innerHeight - (value / maxValue) * innerHeight;
+      const labelStep = Math.max(1, Math.ceil(data.length / 5));
+
+      const horizontalGrid = Array.from({ length: gridSteps + 1 }, (_, index) => {
+        const value = (maxValue / gridSteps) * index;
+        const y = yPosition(value);
+        return `
+          <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" class="chart-grid-line"></line>
+          <text x="${padding.left - 10}" y="${y + 4}" class="chart-grid-label">${escapeHtml(options.axisFormatter(value))}</text>
+        `;
+      }).reverse().join('');
+
+      const verticalGrid = data.map((_, index) => {
+        if (index % labelStep !== 0 && index !== data.length - 1) return '';
+        const x = xPosition(index);
+        return `<line x1="${x}" y1="${padding.top}" x2="${x}" y2="${height - padding.bottom}" class="chart-grid-line chart-grid-line-vertical"></line>`;
+      }).join('');
+
+      const verticalLabels = data.map((item, index) => {
+        if (index % labelStep !== 0 && index !== data.length - 1) return '';
+        const x = xPosition(index);
+        return `
+          <text x="${x}" y="${height - 16}" text-anchor="middle" class="chart-axis-label">${escapeHtml(formatAxisDate(item))}</text>
+        `;
+      }).join('');
+
+      const seriesMarkup = options.series.map((series) => {
+        const points = data
+          .map((item, index) => {
+            const value = item[series.key];
+            if (value == null) return null;
+            return { item, value, x: xPosition(index), y: yPosition(value) };
+          })
+          .filter(Boolean);
+
+        if (!points.length) return '';
+
+        const pathData = points
+          .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
+          .join(' ');
+
+        const pointsMarkup = points.map((point) => `
+          <circle
+            cx="${point.x}"
+            cy="${point.y}"
+            r="4.5"
+            fill="${series.color}"
+            class="chart-point"
+            data-record-id="${point.item.id}"
+            stroke="white"
+            stroke-width="2"
+          >
+            <title>${escapeHtml(`${new Date(point.item.timestamp).toLocaleString('id-ID')} • ${series.label}: ${series.formatter(point.value)}`)}</title>
+          </circle>
+        `).join('');
+
+        return `
+          <g>
+            <path d="${pathData}" fill="none" stroke="${series.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+            ${pointsMarkup}
+          </g>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.ariaLabel)}">
+          ${horizontalGrid}
+          ${verticalGrid}
+          ${seriesMarkup}
+          ${verticalLabels}
+        </svg>
+      `;
+
+      container.querySelectorAll('[data-record-id]').forEach((element) => {
+        element.addEventListener('click', () => viewDetail(Number(element.dataset.recordId)));
+      });
+    }
+
+    function classifyHealth(item) {
+      const cpu = item.cpu_usage ?? 0;
+      const mem = item.memory_usage ?? 0;
+      const disk = item.disk_usage ?? 0;
+      const resp = item.response_time ?? 0;
+
+      if (cpu >= 85 || mem >= 90 || disk >= 92 || resp >= 450) return 'critical';
+      if (cpu >= 70 || mem >= 75 || disk >= 80 || resp >= 250) return 'warning';
+      return 'normal';
+    }
+
+    function renderHealthChart(data) {
+      if (!data.length) {
+        renderEmptyChart(healthChart, 'Belum ada data untuk distribusi kondisi.');
+        return;
+      }
+
+      const levels = [
+        { key: 'normal', label: 'Normal', color: '#16a34a' },
+        { key: 'warning', label: 'Warning', color: '#f59e0b' },
+        { key: 'critical', label: 'Critical', color: '#ef4444' },
+      ];
+
+      const counts = levels.map((level) => ({
+        ...level,
+        count: data.filter((item) => classifyHealth(item) === level.key).length,
+      }));
+
+      const maxCount = Math.max(...counts.map((item) => item.count), 1);
+      const width = 520;
+      const height = 270;
+      const padding = { top: 20, right: 20, bottom: 54, left: 36 };
+      const innerWidth = width - padding.left - padding.right;
+      const innerHeight = height - padding.top - padding.bottom;
+      const barWidth = innerWidth / counts.length * 0.5;
+
+      const bars = counts.map((item, index) => {
+        const xCenter = padding.left + (innerWidth / counts.length) * index + innerWidth / counts.length / 2;
+        const barHeight = maxCount ? (item.count / maxCount) * innerHeight : 0;
+        const x = xCenter - barWidth / 2;
+        const y = padding.top + innerHeight - barHeight;
+
+        return `
+          <g class="status-bar-group">
+            <rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="14" fill="${item.color}" class="status-bar"></rect>
+            <text x="${xCenter}" y="${y - 8}" text-anchor="middle" class="chart-bar-value">${item.count}</text>
+            <text x="${xCenter}" y="${height - 18}" text-anchor="middle" class="chart-axis-label">${escapeHtml(item.label)}</text>
+          </g>
+        `;
+      }).join('');
+
+      healthChart.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Grafik distribusi kondisi environment">
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function renderAllCharts(data) {
+      renderLegend(utilLegend, utilSeries, data);
+      createLineChart(utilChart, data, {
+        series: utilSeries,
+        maxValue: 100,
+        compact: false,
+        axisFormatter: (value) => `${Math.round(value)}%`,
+        ariaLabel: 'Grafik trend CPU memory dan disk usage',
+      });
+      createLineChart(responseChart, data, {
+        series: [{ key: 'response_time', label: 'Response', color: '#0f766e', formatter: (v) => `${Math.round(v)} ms` }],
+        compact: true,
+        axisFormatter: (value) => `${Math.round(value)}`,
+        ariaLabel: 'Grafik response time sistem',
+      });
+      renderHealthChart(data);
+    }
+
+    async function loadData({ showError = true } = {}) {
+      if (isLoadingData) {
+        return;
+      }
+      isLoadingData = true;
+      try {
+        const res = await fetch(SCRIPT_PREFIX + '/api/environment/', {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!res.ok) throw new Error();
+        allData = await res.json();
+        refreshDataView();
+      } catch {
+        if (showError || !allData.length) {
+          tableBody.innerHTML = '<tr><td colspan="7" class="empty-state">Gagal memuat data environment.</td></tr>';
+          renderAllCharts([]);
+        }
+      } finally {
+        isLoadingData = false;
+      }
+    }
+
+    function renderTable(data) {
+      if (!data.length) {
+        tableBody.innerHTML = '<tr><td colspan="7" class="empty-state">Belum ada data lingkungan yang tercatat.</td></tr>';
+        return;
+      }
+
+      tableBody.innerHTML = data.map((item) => `
+        <tr>
+          <td>${new Date(item.timestamp).toLocaleString('id-ID')}</td>
+          <td>
+            <div class="progress-cell">
+              <div class="progress-bar" style="--pct:${item.cpu_usage}%; --clr:${gaugeColor(item.cpu_usage)}"></div>
+              <span>${item.cpu_usage.toFixed(1)}%</span>
+            </div>
+          </td>
+          <td>
+            <div class="progress-cell">
+              <div class="progress-bar" style="--pct:${item.memory_usage}%; --clr:${gaugeColor(item.memory_usage)}"></div>
+              <span>${item.memory_usage.toFixed(1)}%</span>
+            </div>
+          </td>
+          <td>
+            <div class="progress-cell">
+              <div class="progress-bar" style="--pct:${item.disk_usage}%; --clr:${gaugeColor(item.disk_usage)}"></div>
+              <span>${item.disk_usage.toFixed(1)}%</span>
+            </div>
+          </td>
+          <td><span class="badge ${item.response_time > 500 ? 'badge-red' : item.response_time > 200 ? 'badge-yellow' : 'badge-green'}">${item.response_time} ms</span></td>
+          <td>${item.uptime || '-'}</td>
+          <td>
+            <div class="action-group">
+              <button type="button" onclick="viewDetail(${item.id})" class="btn-icon btn-view" title="Detail">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateStats(data) {
+      if (!data.length) {
+        document.getElementById('statCpu').textContent = '-';
+        document.getElementById('statMem').textContent = '-';
+        document.getElementById('statDisk').textContent = '-';
+        document.getElementById('statResp').textContent = '-';
+        return;
+      }
+
+      const avg = (key) => (data.reduce((sum, item) => sum + item[key], 0) / data.length).toFixed(1);
+      document.getElementById('statCpu').textContent = `${avg('cpu_usage')}%`;
+      document.getElementById('statMem').textContent = `${avg('memory_usage')}%`;
+      document.getElementById('statDisk').textContent = `${avg('disk_usage')}%`;
+      document.getElementById('statResp').textContent = `${Math.round(data.reduce((sum, item) => sum + item.response_time, 0) / data.length)} ms`;
+    }
+
+    function refreshDataView() {
+      renderTable([...allData]);
+      updateStats(allData);
+      renderAllCharts(allData);
+    }
+
+    function viewDetail(id) {
+      const item = allData.find((data) => data.id === id);
+      if (!item) return;
+
+      detailContent.innerHTML = `
+        <div class="detail-grid">
+          <div class="detail-item"><label>Timestamp</label><span>${new Date(item.timestamp).toLocaleString('id-ID')}</span></div>
+          <div class="detail-item"><label>Uptime</label><span>${item.uptime || '-'}</span></div>
+          <div class="detail-item">
+            <label>CPU Usage</label>
+            <div class="detail-gauge">
+              <div class="gauge-bar" style="--pct:${item.cpu_usage}%; --clr:${gaugeColor(item.cpu_usage)}"></div>
+              <span>${item.cpu_usage.toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="detail-item">
+            <label>Memory Usage</label>
+            <div class="detail-gauge">
+              <div class="gauge-bar" style="--pct:${item.memory_usage}%; --clr:${gaugeColor(item.memory_usage)}"></div>
+              <span>${item.memory_usage.toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="detail-item">
+            <label>Disk Usage</label>
+            <div class="detail-gauge">
+              <div class="gauge-bar" style="--pct:${item.disk_usage}%; --clr:${gaugeColor(item.disk_usage)}"></div>
+              <span>${item.disk_usage.toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="detail-item"><label>Response Time</label><span>${item.response_time} ms</span></div>
+        </div>
+      `;
+
+      detailModal.classList.add('active');
+    }
+
+    document.getElementById('btnCloseDetail').onclick = () => detailModal.classList.remove('active');
+    detailModal.addEventListener('click', (event) => {
+      if (event.target === detailModal) detailModal.classList.remove('active');
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      setInterval(() => {
+        if (!document.hidden) {
+          loadData({ showError: false });
+        }
+      }, REALTIME_REFRESH_MS);
+    });
+  </script>
+</body>
+</html>

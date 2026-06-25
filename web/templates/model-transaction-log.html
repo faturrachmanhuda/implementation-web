@@ -1,0 +1,390 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model Transaction Logging - System Implementation Platform</title>
+  <meta name="description" content="Ringkasan transaksi model AI dalam mode monitoring read-only" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% versioned_static 'model-transaction-log.css' %}">
+</head>
+<body>
+
+  {% include 'includes/header.html' %}
+
+  <div class="stats-bar">
+    <div class="stats-container">
+      <div class="stat-card">
+        <span class="stat-number" id="statTotal">0</span>
+        <span class="stat-label">Total Transaksi</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statToday">0</span>
+        <span class="stat-label">Hari Ini</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statAvgConf">-</span>
+        <span class="stat-label">Rata-rata Confidence</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="page-main">
+    <div class="page-container">
+      <div class="card">
+        <div class="card-header">
+          <h2>Daftar Transaksi Model</h2>
+        </div>
+
+
+
+        <div class="charts-layout">
+          <section class="chart-panel">
+            <div class="chart-panel__header">
+              <div>
+                <p class="chart-eyebrow">Model Usage</p>
+                <h3>Jumlah transaksi per model_id</h3>
+              </div>
+            </div>
+            <div class="chart-surface" id="transactionModelChart"></div>
+          </section>
+
+          <section class="chart-panel">
+            <div class="chart-panel__header">
+              <div>
+                <p class="chart-eyebrow">Input Mix</p>
+                <h3>Distribusi tipe data input</h3>
+              </div>
+            </div>
+            <div class="chart-surface chart-surface-pie" id="inputTypeChart"></div>
+          </section>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table" id="mainTable">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>ID Transaksi</th>
+                <th>ID Model</th>
+                <th>Tipe Data</th>
+                <th>Prediksi</th>
+                <th>Confidence</th>
+                <th>Sumber</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr><td colspan="8" class="empty-state">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3>Detail Transaksi</h3>
+        <button type="button" class="modal-close" id="btnCloseDetail" aria-label="Tutup detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <script>const SCRIPT_PREFIX = '{{ request.META.SCRIPT_NAME|default:"" }}';</script>
+<script>
+    let allData = [];
+    let visibleData = [];
+    let isLoadingData = false;
+    const REALTIME_REFRESH_MS = 2000;
+
+    const tableBody = document.getElementById('tableBody');
+    const detailModal = document.getElementById('detailModal');
+    const detailContent = document.getElementById('detailContent');
+    const transactionModelChart = document.getElementById('transactionModelChart');
+    const inputTypeChart = document.getElementById('inputTypeChart');
+    const chartColors = ['#7c3aed', '#0f766e', '#2563eb', '#d97706', '#dc2626', '#4b5563', '#0891b2', '#9333ea'];
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function formatText(value, fallback = '-') {
+      const text = String(value ?? '').trim();
+      return text ? escapeHtml(text) : fallback;
+    }
+
+    function formatTimestamp(value) {
+      return value ? new Date(value).toLocaleString('id-ID') : '-';
+    }
+
+    function formatConfidence(value, digits = 1) {
+      return value != null ? `${(value * 100).toFixed(digits)}%` : '-';
+    }
+
+    async function loadData({ showError = true } = {}) {
+      if (isLoadingData) {
+        return;
+      }
+      isLoadingData = true;
+      try {
+        const res = await fetch(SCRIPT_PREFIX + '/api/transactions/', {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!res.ok) throw new Error();
+        allData = await res.json();
+        refreshDataView();
+      } catch {
+        if (showError || !allData.length) {
+          tableBody.innerHTML = '<tr><td colspan="8" class="empty-state">Gagal memuat data transaksi.</td></tr>';
+          visibleData = [];
+          renderAllCharts([]);
+        }
+      } finally {
+        isLoadingData = false;
+      }
+    }
+
+    function shortLabel(value, max = 14) {
+      const label = String(value || '-');
+      return label.length > max ? `${label.slice(0, max - 1)}.` : label;
+    }
+
+    function aggregateCounts(data, key, limit = 8) {
+      const counts = new Map();
+      data.forEach((item) => {
+        const label = String(item[key] || '-').trim() || '-';
+        counts.set(label, (counts.get(label) || 0) + 1);
+      });
+
+      const items = Array.from(counts, ([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+      if (items.length <= limit) return items;
+      const shown = items.slice(0, limit - 1);
+      const others = items.slice(limit - 1).reduce((sum, item) => sum + item.count, 0);
+      return [...shown, { label: 'Lainnya', count: others }];
+    }
+
+    function renderEmptyChart(container, message) {
+      container.innerHTML = `
+        <div class="chart-empty">
+          <strong>Belum ada grafik</strong>
+          <span>${escapeHtml(message)}</span>
+        </div>
+      `;
+    }
+
+    function renderModelBarChart(data) {
+      const items = aggregateCounts(data, 'model_id');
+      if (!items.length) {
+        renderEmptyChart(transactionModelChart, 'Belum ada transaksi model untuk dihitung.');
+        return;
+      }
+
+      const width = 760;
+      const height = 320;
+      const padding = { top: 26, right: 22, bottom: 58, left: 46 };
+      const innerWidth = width - padding.left - padding.right;
+      const innerHeight = height - padding.top - padding.bottom;
+      const maxCount = Math.max(...items.map((item) => item.count), 1);
+      const slot = innerWidth / items.length;
+      const barWidth = Math.min(64, slot * 0.54);
+
+      const bars = items.map((item, index) => {
+        const xCenter = padding.left + slot * index + slot / 2;
+        const barHeight = (item.count / maxCount) * innerHeight;
+        const x = xCenter - barWidth / 2;
+        const y = padding.top + innerHeight - barHeight;
+        const color = chartColors[index % chartColors.length];
+        return `
+          <g>
+            <rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="10" fill="${color}" class="chart-bar"></rect>
+            <text x="${xCenter}" y="${y - 9}" text-anchor="middle" class="chart-value">${item.count}</text>
+            <text x="${xCenter}" y="${height - 24}" text-anchor="middle" class="chart-label">${escapeHtml(shortLabel(item.label))}</text>
+          </g>
+        `;
+      }).join('');
+
+      transactionModelChart.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Diagram balok jumlah transaksi per model id">
+          <line x1="${padding.left}" y1="${padding.top + innerHeight}" x2="${width - padding.right}" y2="${padding.top + innerHeight}" class="chart-axis"></line>
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function polarToCartesian(cx, cy, radius, angle) {
+      const radians = (angle - 90) * Math.PI / 180;
+      return {
+        x: cx + radius * Math.cos(radians),
+        y: cy + radius * Math.sin(radians),
+      };
+    }
+
+    function pieSlicePath(cx, cy, radius, startAngle, endAngle) {
+      const start = polarToCartesian(cx, cy, radius, endAngle);
+      const end = polarToCartesian(cx, cy, radius, startAngle);
+      const largeArc = endAngle - startAngle <= 180 ? 0 : 1;
+      return `M ${cx} ${cy} L ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArc} 0 ${end.x} ${end.y} Z`;
+    }
+
+    function renderInputTypePieChart(data) {
+      const items = aggregateCounts(data, 'tipe_data_input', 7);
+      if (!items.length) {
+        renderEmptyChart(inputTypeChart, 'Belum ada tipe data input untuk ditampilkan.');
+        return;
+      }
+
+      const total = items.reduce((sum, item) => sum + item.count, 0);
+      const width = 760;
+      const height = 320;
+      const cx = 210;
+      const cy = 160;
+      const radius = 108;
+      let angle = 0;
+
+      const slices = items.map((item, index) => {
+        const size = (item.count / total) * 360;
+        const color = chartColors[index % chartColors.length];
+        const markup = items.length === 1
+          ? `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${color}"></circle>`
+          : `<path d="${pieSlicePath(cx, cy, radius, angle, angle + size)}" fill="${color}"></path>`;
+        angle += size;
+        return markup;
+      }).join('');
+
+      const legend = items.map((item, index) => {
+        const percent = total ? (item.count / total * 100).toFixed(1) : '0.0';
+        const y = 72 + index * 30;
+        const color = chartColors[index % chartColors.length];
+        return `
+          <g>
+            <rect x="390" y="${y - 11}" width="14" height="14" rx="4" fill="${color}"></rect>
+            <text x="414" y="${y}" class="chart-label">${escapeHtml(shortLabel(item.label, 22))}</text>
+            <text x="650" y="${y}" text-anchor="end" class="chart-value">${item.count} (${percent}%)</text>
+          </g>
+        `;
+      }).join('');
+
+      inputTypeChart.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Diagram pie distribusi tipe data input">
+          ${slices}
+          <circle cx="${cx}" cy="${cy}" r="52" fill="#ffffff"></circle>
+          <text x="${cx}" y="${cy - 4}" text-anchor="middle" class="chart-total">${total}</text>
+          <text x="${cx}" y="${cy + 20}" text-anchor="middle" class="chart-label">transaksi</text>
+          ${legend}
+        </svg>
+      `;
+    }
+
+    function renderAllCharts(data) {
+      renderModelBarChart(data);
+      renderInputTypePieChart(data);
+    }
+
+    function renderTable(data) {
+      visibleData = data;
+      if (!data.length) {
+        tableBody.innerHTML = '<tr><td colspan="8" class="empty-state">Belum ada data transaksi model.</td></tr>';
+        return;
+      }
+
+      tableBody.innerHTML = data.map((item) => `
+        <tr>
+          <td>${escapeHtml(formatTimestamp(item.timestamp_transaksi))}</td>
+          <td><code class="mono">${formatText(item.id_transaksi)}</code></td>
+          <td><span class="badge badge-blue">${formatText(item.model_id)}</span></td>
+          <td>${formatText(item.tipe_data_input)}</td>
+          <td><strong>${formatText(item.prediksi_model)}</strong></td>
+          <td>${formatText(formatConfidence(item.probabilitas_skor))}</td>
+          <td>${formatText(item.sumber_data)}</td>
+          <td>
+            <div class="action-group">
+              <button type="button" onclick="viewDetail(${item.id})" class="btn-icon btn-view" title="Detail">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateStats(data) {
+      document.getElementById('statTotal').textContent = data.length;
+      const today = new Date().toISOString().split('T')[0];
+      const todayCount = data.filter((d) => d.timestamp_transaksi && d.timestamp_transaksi.startsWith(today)).length;
+      document.getElementById('statToday').textContent = todayCount;
+
+      const confidences = data.filter((d) => d.probabilitas_skor != null).map((d) => d.probabilitas_skor);
+      if (!confidences.length) {
+        document.getElementById('statAvgConf').textContent = '-';
+        return;
+      }
+
+      const avg = confidences.reduce((a, b) => a + b, 0) / confidences.length;
+      document.getElementById('statAvgConf').textContent = `${(avg * 100).toFixed(1)}%`;
+    }
+
+    function refreshDataView() {
+      renderTable([...allData]);
+      updateStats(allData);
+      renderAllCharts(allData);
+    }
+
+    function viewDetail(id) {
+      const item = allData.find((d) => d.id === id);
+      if (!item) return;
+
+      detailContent.innerHTML = `
+        <div class="detail-grid">
+          <div class="detail-item"><label>ID Transaksi</label><span>${formatText(item.id_transaksi)}</span></div>
+          <div class="detail-item"><label>ID Sistem</label><span>${formatText(item.id_sistem)}</span></div>
+          <div class="detail-item"><label>ID Model</label><span>${formatText(item.model_id)}</span></div>
+          <div class="detail-item"><label>Tipe Data Input</label><span>${formatText(item.tipe_data_input)}</span></div>
+          <div class="detail-item"><label>Prediksi Model</label><span>${formatText(item.prediksi_model)}</span></div>
+          <div class="detail-item"><label>Label Output</label><span>${formatText(item.label_output)}</span></div>
+          <div class="detail-item"><label>Confidence</label><span>${formatText(formatConfidence(item.probabilitas_skor, 2))}</span></div>
+          <div class="detail-item"><label>Ground Truth</label><span>${formatText(item.ground_truth)}</span></div>
+          <div class="detail-item"><label>Sumber Data</label><span>${formatText(item.sumber_data)}</span></div>
+          <div class="detail-item"><label>Waktu Inferensi</label><span>${formatText(item.waktu_inferensi_ms != null ? `${item.waktu_inferensi_ms} ms` : '-')}</span></div>
+          <div class="detail-item"><label>Timestamp</label><span>${formatText(formatTimestamp(item.timestamp_transaksi))}</span></div>
+        </div>
+        <div class="detail-section">
+          <label>Konteks Permintaan</label>
+          <p>${formatText(item.konteks_permintaan)}</p>
+        </div>
+      `;
+      detailModal.classList.add('active');
+    }
+
+    document.getElementById('btnCloseDetail').onclick = () => detailModal.classList.remove('active');
+    detailModal.addEventListener('click', (event) => {
+      if (event.target === detailModal) detailModal.classList.remove('active');
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      setInterval(() => {
+        if (!document.hidden) {
+          loadData({ showError: false });
+        }
+      }, REALTIME_REFRESH_MS);
+    });
+  </script>
+</body>
+</html>

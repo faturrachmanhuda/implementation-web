@@ -1,0 +1,434 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Implementation Log - System Implementation Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% versioned_static 'implementation-log2.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+  {% include 'includes/header.html' %}
+
+  <div class="stats-bar">
+    <div class="stats-container">
+      <div class="stat-card">
+        <span class="stat-number" id="totalLog">0</span>
+        <span class="stat-label">Total Log</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="totalProses">0</span>
+        <span class="stat-label">Dalam Proses</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="totalSelesai">0</span>
+        <span class="stat-label">Selesai</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="page-main">
+    <div class="page-container">
+      <div class="card">
+        <div class="card-header">
+          <h2>Daftar Aktivitas Implementasi</h2>
+          {% if not is_pm_project %}
+          <button class="btn-primary" id="btnTambah">Tambah Log</button>
+          {% endif %}
+        </div>
+
+        <!-- Filter Row -->
+        <div class="filter-row">
+          <div class="filter-grid">
+            <input type="date" id="filterTanggal" />
+            <select id="filterAktivitas">
+              <option value="">Semua Aktivitas</option>
+              <option>Deploy Model</option>
+              <option>Training Model</option>
+              <option>Monitoring Sistem</option>
+            </select>
+            <select id="filterStatus">
+              <option value="">Semua Status</option>
+              <option value="proses">Proses</option>
+              <option value="selesai">Selesai</option>
+              <option value="pending">Pending</option>
+            </select>
+          </div>
+          <div class="filter-actions">
+            <button onclick="applyFilter()" class="btn-filter-apply">Filter</button>
+            <button onclick="resetFilter()" class="btn-filter-reset">Reset</button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Aktivitas</th>
+                <th>Staff</th>
+                <th>Status</th>
+                <th>Versi</th>
+                <th>Hasil</th>
+                <th>Model</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody">
+              <tr>
+                <td colspan="7" class="empty-state">Memuat data...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FORM MODAL -->
+  <div class="modal-overlay" id="formModal">
+    <div class="modal modal-form">
+      <h3 id="modalTitle">Tambah Log Implementasi</h3>
+      <form id="logForm" class="log-form popup-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Tanggal</label>
+            <input type="date" id="tanggal" required />
+          </div>
+          <div class="form-group">
+            <label>Versi Sistem</label>
+            <input type="text" id="versi" placeholder="Contoh: v1.0" required />
+          </div>
+        </div>
+        
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Aktivitas</label>
+            <select id="aktivitas" onchange="updatePJ()" required>
+              <option value="">Pilih Aktivitas</option>
+              <option value="Deploy Model">Deploy Model</option>
+              <option value="Training Model">Training Model</option>
+              <option value="Monitoring Sistem">Monitoring Sistem</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Staff</label>
+            <input type="text" id="penanggungJawab" value="{% if user.first_name %}{{ user.first_name }}{% else %}{{ user.username }}{% endif %}" readonly />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Status</label>
+            <select id="status" required>
+              <option value="proses">Proses</option>
+              <option value="selesai">Selesai</option>
+              <option value="pending">Pending</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Hasil</label>
+            <select id="hasil" required>
+              <option value="berhasil">Berhasil</option>
+              <option value="gagal">Gagal</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Catatan</label>
+          <textarea id="catatan" rows="3" placeholder="Masukkan catatan tambahan"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="btnBatal">Batal</button>
+          <button type="submit" class="btn-primary" id="btnSimpan">Simpan Log</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DETAIL MODAL -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal modal-wide">
+      <h3>Detail Implementasi</h3>
+      <div id="detailContent"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btnCloseDetail">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>const SCRIPT_PREFIX = '{{ request.META.SCRIPT_NAME|default:"" }}';</script>
+<script>
+    const logForm = document.getElementById('logForm');
+    const logTableBody = document.getElementById('logTableBody');
+    const formModal = document.getElementById('formModal');
+    const detailModal = document.getElementById('detailModal');
+    const currentStaffName = "{% if user.first_name %}{{ user.first_name|escapejs }}{% else %}{{ user.username|escapejs }}{% endif %}";
+    let editLogId = null;
+    let allLogs = [];
+    let visibleLogs = [];
+    let isLoadingLogs = false;
+    const REALTIME_REFRESH_MS = 2000;
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function formatText(value, fallback = '-') {
+      const text = String(value ?? '').trim();
+      return text ? escapeHtml(text) : fallback;
+    }
+
+    function formatStatusLabel(value) {
+      const text = String(value ?? '').trim();
+      return text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}` : '-';
+    }
+
+    function renderImageGallery(imageUrls) {
+      const safeUrls = Array.isArray(imageUrls) ? imageUrls.filter(Boolean) : [];
+      if (!safeUrls.length) {
+        return '<p class="detail-empty">Tidak ada gambar terlampir.</p>';
+      }
+
+      return `
+        <div class="detail-images">
+          ${safeUrls.map((url, index) => `
+            <img src="${escapeHtml(url)}" alt="Lampiran log ${index + 1}" class="detail-image" />
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function updatePJ() {
+      const pjDropdown = document.getElementById("penanggungJawab");
+      pjDropdown.value = currentStaffName;
+    }
+
+    async function loadLogs({ showError = true } = {}) {
+      if (isLoadingLogs) {
+        return;
+      }
+      isLoadingLogs = true;
+      try {
+        const response = await fetch(SCRIPT_PREFIX + '/api/logs/', {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!response.ok) {
+          throw new Error('Gagal memuat data log.');
+        }
+
+        allLogs = await response.json();
+        applyFilter();
+      } catch (error) {
+        if (showError || !allLogs.length) {
+          logTableBody.innerHTML = '<tr><td colspan="7" class="empty-state">Gagal memuat data log.</td></tr>';
+          visibleLogs = [];
+        }
+      } finally {
+        isLoadingLogs = false;
+      }
+    }
+
+    function renderLogs(logs) {
+      visibleLogs = logs;
+      if (logs.length === 0) {
+        logTableBody.innerHTML = '<tr><td colspan="7" class="empty-state">Belum ada log implementasi.</td></tr>';
+        return;
+      }
+      logTableBody.innerHTML = logs.map(log => {
+        // Download model button
+        let modelCell = '<span style="color:#94a3b8;font-size:0.8rem;">—</span>';
+        if (log.download_url) {
+          modelCell = `<a href="${escapeHtml(log.download_url)}" class="btn-download-model" title="Download model .pkl">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+            </svg>
+            Download
+          </a>`;
+        }
+
+        return `
+        <tr onclick="viewDetail(${log.id})" style="cursor:pointer;" title="Klik untuk detail">
+          <td>${formatText(log.tanggal)}</td>
+          <td><strong>${formatText(log.aktivitas)}</strong></td>
+          <td>${formatText(log.penanggung_jawab)}</td>
+          <td><span class="status ${escapeHtml(log.status)}">${formatText(formatStatusLabel(log.status))}</span></td>
+          <td>${formatText(log.versi)}</td>
+          <td><span class="hasil ${escapeHtml(log.hasil)}">${formatText(formatStatusLabel(log.hasil))}</span></td>
+          <td>${modelCell}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updateSummary(logs) {
+      document.getElementById('totalLog').textContent = logs.length;
+      document.getElementById('totalProses').textContent = logs.filter(l => l.status === 'proses').length;
+      document.getElementById('totalSelesai').textContent = logs.filter(l => l.status === 'selesai').length;
+    }
+
+    function applyFilter() {
+      const tanggal = document.getElementById('filterTanggal').value;
+      const aktivitas = document.getElementById('filterAktivitas').value;
+      const status = document.getElementById('filterStatus').value;
+
+      const filtered = allLogs.filter((log) => {
+        const matchTanggal = !tanggal || log.tanggal === tanggal;
+        const matchAktivitas = !aktivitas || log.aktivitas.includes(aktivitas);
+        const matchStatus = !status || log.status === status;
+        return matchTanggal && matchAktivitas && matchStatus;
+      });
+
+      renderLogs(filtered);
+      updateSummary(filtered);
+    }
+
+    function resetFilter() {
+      document.getElementById('filterTanggal').value = '';
+      document.getElementById('filterAktivitas').value = '';
+      document.getElementById('filterStatus').value = '';
+      renderLogs(allLogs);
+      updateSummary(allLogs);
+    }
+
+    const btnTambah = document.getElementById('btnTambah');
+    if (btnTambah) {
+      btnTambah.onclick = () => {
+        editLogId = null;
+        document.getElementById('modalTitle').textContent = 'Tambah Log Implementasi';
+        logForm.reset();
+        updatePJ();
+        formModal.classList.add('active');
+      };
+    }
+
+    document.getElementById('btnBatal').onclick = () => {
+      formModal.classList.remove('active');
+    };
+    document.getElementById('btnCloseDetail').onclick = () => detailModal.classList.remove('active');
+
+    logForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('tanggal', document.getElementById('tanggal').value);
+      formData.append('versi', document.getElementById('versi').value);
+      formData.append('aktivitas', document.getElementById('aktivitas').value);
+      formData.append('penanggung_jawab', document.getElementById('penanggungJawab').value);
+      formData.append('status', document.getElementById('status').value);
+      formData.append('hasil', document.getElementById('hasil').value);
+      formData.append('catatan', document.getElementById('catatan').value);
+
+      const url = editLogId ? `/api/logs/update/${editLogId}/` : '/api/logs/create/';
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': '{{ csrf_token }}',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        formModal.classList.remove('active');
+        loadLogs();
+      } else {
+        const result = await response.json().catch(() => ({ message: 'Gagal menyimpan log.' }));
+        Swal.fire({ icon: 'error', title: 'Gagal', text: result.message || 'Gagal menyimpan log.' });
+      }
+    };
+
+    async function viewDetail(id) {
+      const response = await fetch(`${SCRIPT_PREFIX}/api/logs/${id}/`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!response.ok) {
+        Swal.fire({ icon: 'error', title: 'Error', text: 'Detail log tidak dapat dimuat.' });
+        return;
+      }
+
+      const log = await response.json();
+      document.getElementById('detailContent').innerHTML = `
+        <div class="detail-grid">
+          <div class="detail-item"><label>Tanggal</label><span>${formatText(log.tanggal)}</span></div>
+          <div class="detail-item"><label>Aktivitas</label><span>${formatText(log.aktivitas)}</span></div>
+          <div class="detail-item"><label>Staff</label><span>${formatText(log.penanggung_jawab)}</span></div>
+          <div class="detail-item"><label>Status</label><span>${formatText(formatStatusLabel(log.status))}</span></div>
+          <div class="detail-item"><label>Versi</label><span>${formatText(log.versi)}</span></div>
+          <div class="detail-item"><label>Hasil</label><span>${formatText(formatStatusLabel(log.hasil))}</span></div>
+          <div class="detail-item"><label>Nama Sistem</label><span>${formatText(log.nama_sistem)}</span></div>
+          <div class="detail-item"><label>Lokasi Deployment</label><span>${formatText(log.lokasi_deployment)}</span></div>
+        </div>
+        <div class="detail-section">
+          <label>Catatan</label>
+          <p>${formatText(log.catatan)}</p>
+        </div>
+        ${(log.image_urls && log.image_urls.length) ? `
+        <div class="detail-section">
+          <label>Lampiran Gambar</label>
+          ${renderImageGallery(log.image_urls)}
+        </div>` : ''}
+      `;
+      detailModal.classList.add('active');
+    }
+
+    function editLog(log) {
+      editLogId = log.id;
+      document.getElementById('modalTitle').textContent = 'Edit Log Implementasi';
+      document.getElementById('tanggal').value = log.tanggal;
+      document.getElementById('versi').value = log.versi;
+      document.getElementById('aktivitas').value = log.aktivitas;
+      updatePJ();
+      document.getElementById('status').value = log.status;
+      document.getElementById('hasil').value = log.hasil;
+      document.getElementById('catatan').value = log.catatan;
+      formModal.classList.add('active');
+    }
+
+    async function deleteLog(id) {
+      const result = await Swal.fire({
+        title: 'Hapus log ini?',
+        text: 'Aksi ini tidak dapat dikembalikan.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Hapus',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#ef4444',
+      });
+      if (!result.isConfirmed) return;
+
+      const response = await fetch(`${SCRIPT_PREFIX}/api/logs/delete/${id}/`, {
+        method: 'DELETE',
+        headers: {
+          'X-CSRFToken': '{{ csrf_token }}',
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+
+      if (response.ok) {
+        loadLogs();
+        return;
+      }
+
+      const res = await response.json().catch(() => ({ message: 'Gagal menghapus log.' }));
+      Swal.fire({ icon: 'error', title: 'Error', text: res.message || 'Gagal menghapus log.' });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadLogs();
+      setInterval(() => {
+        if (!document.hidden) {
+          loadLogs({ showError: false });
+        }
+      }, REALTIME_REFRESH_MS);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,365 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pilih Project - System Implementation Platform</title>
+  <meta name="description" content="Pilih project untuk memulai monitoring dan pencatatan implementasi sistem cerdas" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% versioned_static 'pilih-project.css' %}">
+</head>
+<body>
+
+  <!-- Background decorative blobs -->
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+  <div class="bg-blob bg-blob-3"></div>
+
+  {% include 'includes/header.html' %}
+
+  <main class="page-main">
+    <div class="page-inner">
+
+      <!-- Hero -->
+      <div class="page-hero">
+        <h1>Pilih Project</h1>
+      </div>
+
+      <!-- Search bar -->
+      <div class="toolbar">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803 7.5 7.5 0 0016.803 15.803z"/>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Cari project berdasarkan ID, nama, atau deskripsi..." autocomplete="off" />
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="btn-refresh" id="btnRefresh" title="Refresh daftar project">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-4.566l3.181 3.182m0-4.991v4.99"/>
+            </svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats summary -->
+      <div class="summary-row" id="summaryRow" style="display:none">
+        <span id="summaryText">Menampilkan 0 project</span>
+      </div>
+
+      <!-- Project table -->
+      <div class="project-grid" id="projectGrid">
+        <div class="loading-state" id="loadingState">
+          <div class="spinner"></div>
+          <span>Memuat daftar project...</span>
+        </div>
+        <div class="error-state" id="errorState" style="display:none">
+          <p>Gagal memuat daftar project. <button type="button" onclick="loadProjects()" class="link-btn">Coba lagi</button></p>
+        </div>
+        <table class="project-table" id="projectTable" style="display:none">
+          <thead>
+            <tr>
+              <th scope="col" class="col-id">ID Project</th>
+              <th scope="col" class="col-date">Tanggal Buat</th>
+              <th scope="col" class="col-name">Nama Project</th>
+              <th scope="col" class="col-desc">Deskripsi</th>
+              <th scope="col" class="col-report">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="projectTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Empty state (hidden by default) -->
+      <div class="empty-state" id="emptyState" style="display:none">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776"/>
+          </svg>
+        </div>
+        <h3>Tidak ada project ditemukan</h3>
+        <p>Coba ubah kata kunci pencarian Anda.</p>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Detail modal -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="confirm-modal">
+      <div class="confirm-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776"/>
+        </svg>
+      </div>
+      <h3 id="detailTitle">Detail Project</h3>
+      <p id="detailDesc">Informasi lengkap project yang dipilih.</p>
+      <div class="confirm-project-info" id="detailProjectInfo"></div>
+      <div class="confirm-actions">
+        <button type="button" class="btn-confirm btn-close-detail" id="btnCloseDetail">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>const SCRIPT_PREFIX = '{{ request.META.SCRIPT_NAME|default:"" }}';</script>
+<script>
+    const CSRF = '{{ csrf_token }}';
+    const CURRENT_PROJECT_ID = '{{ request.session.project_id|default:"" }}';
+
+    let allProjects = [];
+    let isLoadingProjects = false;
+    const REALTIME_REFRESH_MS = 2000;
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function getProjectDescription(project) {
+      const description = (project.deskripsi || '').trim();
+      return description || 'Tidak ada deskripsi';
+    }
+
+    function formatProjectDate(value) {
+      if (!value) return '-';
+
+      const rawValue = String(value).trim();
+      const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(rawValue)
+        ? new Date(`${rawValue}T00:00:00`)
+        : new Date(rawValue);
+
+      if (Number.isNaN(parsedDate.getTime())) return rawValue;
+
+      return parsedDate.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+
+    function resetProjectStates() {
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('errorState').style.display = 'none';
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('projectTable').style.display = 'none';
+      document.getElementById('projectTableBody').innerHTML = '';
+    }
+
+    async function loadProjects({ showLoading = true, showError = true } = {}) {
+      if (isLoadingProjects) {
+        return;
+      }
+      isLoadingProjects = true;
+      if (showLoading) {
+        resetProjectStates();
+        document.getElementById('loadingState').style.display = 'flex';
+        document.getElementById('summaryRow').style.display = 'none';
+      }
+
+      try {
+        const res = await fetch(SCRIPT_PREFIX + '/api/projects/', {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!res.ok) throw new Error('Gagal memuat project');
+        allProjects = await res.json();
+        applyFilters();
+      } catch (err) {
+        if (showError || !allProjects.length) {
+          resetProjectStates();
+          document.getElementById('errorState').style.display = 'flex';
+        }
+      } finally {
+        isLoadingProjects = false;
+      }
+    }
+
+    function renderProjects(projects) {
+      resetProjectStates();
+
+      if (!projects.length) {
+        document.getElementById('emptyState').style.display = 'flex';
+        document.getElementById('summaryRow').style.display = 'none';
+        return;
+      }
+
+      const table = document.getElementById('projectTable');
+      const tbody = document.getElementById('projectTableBody');
+
+      document.getElementById('summaryRow').style.display = 'flex';
+      document.getElementById('summaryText').textContent = `Menampilkan ${projects.length} project`;
+
+      projects.forEach((project) => {
+        const isActive = project.id === CURRENT_PROJECT_ID;
+        const row = document.createElement('tr');
+        const safeId = escapeHtml(project.id || '-');
+        const safeName = escapeHtml(project.nama || '-');
+        const safeDescription = escapeHtml(getProjectDescription(project));
+        const safeDate = escapeHtml(formatProjectDate(project.created_at));
+
+        row.className = isActive ? 'is-active' : '';
+        row.innerHTML = `
+          <td>
+            <div class="table-id-wrap">
+              ${isActive ? '<span class="active-dot" aria-hidden="true"></span>' : ''}
+              <span class="project-id-chip">${safeId}</span>
+            </div>
+          </td>
+          <td class="table-date">${safeDate}</td>
+          <td>
+            <button
+              type="button"
+              class="project-name-link"
+              title="Masuk ke menu fitur project ${safeName}"
+              onclick="selectProject('${encodeURIComponent(project.id || '')}')"
+            >${safeName}</button>
+          </td>
+          <td>
+            <div class="table-desc">${safeDescription}</div>
+          </td>
+          <td class="table-report">
+            <div class="table-actions">
+              <button
+                type="button"
+                class="btn-icon-action btn-detail"
+                title="Lihat detail project"
+                aria-label="Lihat detail project ${safeName}"
+                onclick="openProjectDetail('${encodeURIComponent(project.id || '')}')"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12s-3.75 6.75-9.75 6.75S2.25 12 2.25 12z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="btn-icon-action btn-report-print"
+                title="Cetak laporan semua data project"
+                aria-label="Cetak laporan project ${safeName}"
+                onclick="openProjectReport('${encodeURIComponent(project.id || '')}')"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 8V4.75A1.75 1.75 0 018.75 3h6.5A1.75 1.75 0 0117 4.75V8" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 17H5.75A2.75 2.75 0 013 14.25V11a3 3 0 013-3h12a3 3 0 013 3v3.25A2.75 2.75 0 0118.25 17H17" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 14.5h10V21H7z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.25 17.25h5.5" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.5 11.5h.01" />
+                </svg>
+              </button>
+            </div>
+          </td>
+        `;
+
+        tbody.appendChild(row);
+      });
+
+      table.style.display = 'table';
+    }
+
+    function applyFilters() {
+      const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+      const filteredProjects = allProjects.filter((project) => {
+        const searchableText = [
+          project.id || '',
+          project.nama || '',
+          getProjectDescription(project),
+          project.created_at || '',
+        ].join(' ').toLowerCase();
+        return !keyword || searchableText.includes(keyword);
+      });
+
+      renderProjects(filteredProjects);
+    }
+
+    document.getElementById('searchInput').addEventListener('input', applyFilters);
+    document.getElementById('btnRefresh').addEventListener('click', loadProjects);
+
+    function openProjectReport(encodedProjectId) {
+      const projectId = decodeURIComponent(encodedProjectId);
+      const project = allProjects.find((item) => item.id === projectId);
+      if (!project) return;
+
+      const params = new URLSearchParams({
+        project_id: project.id || '',
+        project_name: project.nama || '',
+        print: '1',
+      });
+      window.open(`/project-report/?${params.toString()}`, '_blank', 'noopener');
+    }
+
+    async function selectProject(encodedProjectId) {
+      const projectId = decodeURIComponent(encodedProjectId);
+      const project = allProjects.find((item) => item.id === projectId);
+      if (!project) return;
+
+      try {
+        const res = await fetch(SCRIPT_PREFIX + '/api/projects/select/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': CSRF,
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify({ project_id: project.id, project_name: project.nama })
+        });
+        if (!res.ok) throw new Error();
+        window.location.href = SCRIPT_PREFIX + '/menu-fitur/';
+      } catch {
+        alert('Gagal memilih project. Coba lagi.');
+      }
+    }
+
+    function openProjectDetail(encodedProjectId) {
+      const projectId = decodeURIComponent(encodedProjectId);
+      const project = allProjects.find((item) => item.id === projectId);
+      if (!project) return;
+
+      document.getElementById('detailProjectInfo').innerHTML = `
+        <div class="confirm-project-row">
+          <span class="confirm-label">ID Project</span>
+          <div class="cpi-id">${escapeHtml(project.id || '-')}</div>
+        </div>
+        <div class="confirm-project-row">
+          <span class="confirm-label">Tanggal Buat</span>
+          <div class="cpi-value">${escapeHtml(formatProjectDate(project.created_at))}</div>
+        </div>
+        <div class="confirm-project-row">
+          <span class="confirm-label">Nama Project</span>
+          <div class="cpi-name">${escapeHtml(project.nama || '-')}</div>
+        </div>
+        <div class="confirm-project-row">
+          <span class="confirm-label">Deskripsi</span>
+          <div class="cpi-desc">${escapeHtml(getProjectDescription(project))}</div>
+        </div>
+      `;
+      document.getElementById('detailModal').classList.add('active');
+    }
+
+    document.getElementById('btnCloseDetail').onclick = () => {
+      document.getElementById('detailModal').classList.remove('active');
+    };
+
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('detailModal')) {
+        document.getElementById('detailModal').classList.remove('active');
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProjects();
+      setInterval(() => {
+        if (!document.hidden) {
+          loadProjects({ showLoading: false, showError: false });
+        }
+      }, REALTIME_REFRESH_MS);
+    });
+  </script>
+</body>
+</html>

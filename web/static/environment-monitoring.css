@@ -1,0 +1,315 @@
+/* Environment Monitoring — teal/green accent */
+@import url('./feature-base.css');
+
+:root {
+  --primary: #0d9488;
+  --primary-light: #ccfbf1;
+  --primary-dark: #0f766e;
+}
+
+.stat-card { border-top: 3px solid var(--primary-light); }
+.stat-number { color: var(--primary); }
+.brand-icon {
+  background: linear-gradient(135deg, #f0fdfa, #ccfbf1);
+  color: var(--primary);
+  border-color: #99f6e4;
+}
+
+.profile-link {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.profile-link:hover,
+.profile-link:focus-visible {
+  border-color: #99f6e4;
+  background: #f0fdfa;
+  color: var(--primary);
+  transform: translateY(-1px);
+  outline: none;
+  box-shadow: 0 12px 24px rgba(13, 148, 136, 0.16);
+}
+
+.notification-bell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #64748b;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.notification-bell:hover,
+.notification-bell:focus-visible {
+  border-color: #99f6e4;
+  background: #f0fdfa;
+  color: var(--primary);
+  transform: translateY(-1px);
+  outline: none;
+  box-shadow: 0 12px 24px rgba(13, 148, 136, 0.16);
+}
+
+.notification-bell svg {
+  width: 22px;
+  height: 22px;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #14b8a6 0%, #0d9488 100%);
+  box-shadow: 0 8px 20px rgba(13, 148, 136, 0.28);
+}
+
+.btn-primary:hover {
+  box-shadow: 0 12px 28px rgba(13, 148, 136, 0.38);
+}
+
+.btn-filter-apply {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.btn-filter-apply:hover { background: #99f6e4; }
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+}
+
+.filter-grid input:focus,
+.filter-grid select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.08);
+}
+
+/* Stat cards with icons */
+.stat-cpu .stat-icon { background: #dbeafe; color: #2563eb; }
+.stat-mem .stat-icon { background: #fce7f3; color: #be185d; }
+.stat-disk .stat-icon { background: #fef3c7; color: #92400e; }
+.stat-resp .stat-icon { background: #ccfbf1; color: #0d9488; }
+
+.chart-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  color: #115e59;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.charts-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.chart-panel {
+  padding: 18px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+}
+
+.chart-panel-wide {
+  grid-column: span 2;
+}
+
+.chart-panel__header {
+  margin-bottom: 14px;
+}
+
+.chart-panel__header h3 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.chart-eyebrow {
+  margin: 0;
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.legend-item strong {
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--legend-color);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--legend-color) 18%, white);
+}
+
+.chart-surface {
+  min-height: 340px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fcfefd;
+  padding: 8px;
+}
+
+.chart-surface-compact {
+  min-height: 270px;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-grid-line {
+  stroke: rgba(148, 163, 184, 0.26);
+  stroke-width: 1;
+}
+
+.chart-grid-line-vertical {
+  stroke-dasharray: 4 4;
+}
+
+.chart-grid-label,
+.chart-axis-label,
+.chart-bar-value {
+  fill: #64748b;
+  font-family: 'Inter', sans-serif;
+}
+
+.chart-grid-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chart-axis-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chart-bar-value {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.chart-point {
+  cursor: pointer;
+  transition: r 0.18s ease, opacity 0.18s ease;
+}
+
+.chart-point:hover {
+  r: 6.8;
+  opacity: 0.95;
+}
+
+.status-bar-group {
+  cursor: default;
+}
+
+.status-bar {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  transform-origin: center bottom;
+}
+
+.status-bar-group:hover .status-bar {
+  opacity: 0.9;
+  transform: scaleY(1.03);
+}
+
+.chart-empty {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 40px 18px;
+  border: 1px dashed rgba(13, 148, 136, 0.26);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.chart-empty strong {
+  color: var(--text);
+  font-size: 16px;
+}
+
+.chart-empty span {
+  max-width: 320px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 1080px) {
+  .charts-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-panel-wide {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .chart-note {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chart-panel {
+    padding: 16px;
+  }
+
+  .chart-surface {
+    min-height: 280px;
+  }
+
+  .chart-surface-compact {
+    min-height: 240px;
+  }
+}

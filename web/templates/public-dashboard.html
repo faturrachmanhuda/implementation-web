@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public Dashboard - {{ project.nama_proyek }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-color: #edf2fb;
+      --card-bg: #ffffff;
+      --card-border: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+
+      --accent-blue: #2563eb;
+      --accent-blue-light: #eff6ff;
+      --accent-green: #10b981;
+      --accent-green-light: #ecfdf5;
+      --accent-orange: #f59e0b;
+      --accent-orange-light: #fffbeb;
+      --accent-red: #ef4444;
+      --accent-red-light: #fef2f2;
+      --accent-purple: #8b5cf6;
+      --accent-purple-light: #f3e8ff;
+
+      --font-body: 'Inter', sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 3rem 2rem;
+      width: 100%;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .badge-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 1rem;
+      background: var(--accent-green-light);
+      color: var(--accent-green);
+      border-radius: 9999px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      margin-bottom: 1rem;
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .badge-live::before {
+      content: '';
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background-color: var(--accent-green);
+      border-radius: 50%;
+    }
+
+    .badge-maintenance {
+      background: var(--accent-orange-light);
+      color: var(--accent-orange);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    .badge-maintenance::before {
+      background-color: var(--accent-orange);
+    }
+
+    h1 {
+      font-size: 2.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+      color: var(--text-main);
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+    }
+    @media (max-width: 768px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .card-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-blue {
+      background: var(--accent-blue-light);
+      color: var(--accent-blue);
+    }
+
+    .icon-green {
+      background: var(--accent-green-light);
+      color: var(--accent-green);
+    }
+
+    .icon-orange {
+      background: var(--accent-orange-light);
+      color: var(--accent-orange);
+    }
+
+    .icon-purple {
+      background: var(--accent-purple-light);
+      color: var(--accent-purple);
+    }
+
+    .metric-value {
+      font-size: 2.5rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 0.25rem;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    .metric-label {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .stats-list {
+      list-style: none;
+      margin-top: 1.5rem;
+    }
+
+    .stats-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 0.875rem;
+    }
+
+    .stats-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .stats-item span:first-child {
+      color: var(--text-muted);
+    }
+
+    .stats-item span:last-child {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    /* Progress Bar */
+    .progress-bar-bg {
+      height: 8px;
+      background: #f1f5f9;
+      border-radius: 4px;
+      margin-top: 0.5rem;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+    }
+
+    .fill-blue {
+      background: var(--accent-blue);
+    }
+
+    .fill-green {
+      background: var(--accent-green);
+    }
+
+    .fill-orange {
+      background: var(--accent-orange);
+    }
+
+    .fill-purple {
+      background: var(--accent-purple);
+    }
+
+    .system-status-box {
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+      border: 1px solid var(--card-border);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <header>
+      {% if maintenance %}
+      <div class="badge-live badge-maintenance">Under Maintenance</div>
+      {% else %}
+      <div class="badge-live">Live Monitoring</div>
+      {% endif %}
+      <h1>{{ project.nama_proyek }}</h1>
+      <p class="subtitle">Detailed Project Performance Dashboard</p>
+    </header>
+
+    <div class="dashboard-grid">
+
+      <!-- Card: Deployment Status -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">System Status</div>
+          <div class="card-icon icon-blue">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        {% if log %}
+        <div class="metric-value" style="font-size: 1.5rem; margin-bottom: 0.5rem;">
+          {{ log.nama_sistem|default:"Sistem Aktif" }}
+        </div>
+        <div class="metric-label">Versi: {{ log.versi|default:"-" }}</div>
+
+        <ul class="stats-list">
+          <li class="stats-item">
+            <span>Status Deployment</span>
+            <span style="color: var(--accent-blue); text-transform: capitalize;">{{ log.status }}</span>
+          </li>
+          <li class="stats-item">
+            <span>Lokasi Server</span>
+            <span>{{ log.lokasi_deployment|default:"-" }}</span>
+          </li>
+          <li class="stats-item">
+            <span>Hasil Implementasi</span>
+            <span style="text-transform: capitalize;">{{ log.hasil|default:"-" }}</span>
+          </li>
+        </ul>
+
+        {% if maintenance %}
+        <div class="system-status-box" style="border-left: 4px solid var(--accent-orange);">
+          <div style="font-weight: 600; color: var(--accent-orange); margin-bottom: 0.25rem;">Sedang Maintenance</div>
+          <div style="font-size: 0.875rem; color: var(--text-muted);">{{ maintenance.judul }}</div>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="metric-value" style="font-size: 1.5rem; color: var(--text-muted);">No Active System</div>
+        <div class="metric-label">Belum ada log implementasi</div>
+        {% endif %}
+      </div>
+
+      <!-- Card: Transactions -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Transactions</div>
+          <div class="card-icon icon-purple">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+          </div>
+        </div>
+        <div class="metric-value">{{ total_tx|default:"0" }}</div>
+        <div class="metric-label">Total Predictions Served</div>
+
+        <ul class="stats-list">
+          <li class="stats-item">
+            <span>Uptime Status</span>
+            <span style="color: var(--accent-green);">{{ env.uptime|default:"100% Operational" }}</span>
+          </li>
+          <li class="stats-item">
+            <span>Throughput (req/s)</span>
+            <span>{{ perf.throughput|default:"-" }}</span>
+          </li>
+          <li class="stats-item">
+            <span>Avg Inference</span>
+            <span>{{ avg_inference|default:"0"|floatformat:1 }} ms</span>
+          </li>
+          <li class="stats-item">
+            <span>Avg Confidence</span>
+            <span>{{ avg_confidence|default:"0"|floatformat:1 }}%</span>
+          </li>
+          <li class="stats-item">
+            <span>Data Terakhir Masuk</span>
+            <span>{% if recent_tx %}{{ recent_tx.0.timestamp|timesince }} ago{% else %}Just now{% endif %}</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Card: Model Performance -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Model Health & Metrics</div>
+          <div class="card-icon icon-green">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+            </svg>
+          </div>
+        </div>
+
+        {% if perf %}
+        <div class="metric-value" style="font-size: 1.75rem; margin-bottom: 1.5rem;">
+          {% if perf.status_sistem == 'baik' %}<span style="color: var(--accent-green);">Excellent</span>
+          {% elif perf.status_sistem == 'perlu_perhatian' %}<span style="color: var(--accent-orange);">Warning</span>
+          {% else %}<span style="color: var(--accent-red);">Critical</span>{% endif %}
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+          <div class="system-status-box" style="margin-top: 0; padding: 0.75rem;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">Accuracy</div>
+            <div style="font-weight: 700; font-size: 1.25rem; color: var(--accent-blue);">{{ perf.akurasi|default:"0" }}%</div>
+          </div>
+          <div class="system-status-box" style="margin-top: 0; padding: 0.75rem;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">F1 Score</div>
+            <div style="font-weight: 700; font-size: 1.25rem; color: var(--accent-green);">{{ perf.f1_score|default:"0" }}%</div>
+          </div>
+          <div class="system-status-box" style="margin-top: 0; padding: 0.75rem;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">Precision</div>
+            <div style="font-weight: 700; font-size: 1.25rem; color: var(--accent-purple);">{{ perf.presisi|default:"0" }}%</div>
+          </div>
+          <div class="system-status-box" style="margin-top: 0; padding: 0.75rem;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">Recall</div>
+            <div style="font-weight: 700; font-size: 1.25rem; color: var(--accent-orange);">{{ perf.recall|default:"0" }}%</div>
+          </div>
+          {% if perf.catatan %}
+          <div class="system-status-box" style="margin-top: 0; padding: 0.75rem; grid-column: 1 / -1;">
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">Catatan Evaluasi</div>
+            <div style="font-size: 0.875rem; color: var(--text-main);">{{ perf.catatan }}</div>
+          </div>
+          {% endif %}
+        </div>
+
+        <div>
+          <div
+            style="display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.3rem;">
+            <span class="metric-label">Latency Sistem</span>
+            <span>{{ perf.latency_ms|default:"0" }} ms</span>
+          </div>
+          <div class="progress-bar-bg" style="margin-bottom: 1rem;">
+            <div class="progress-bar-fill fill-blue"
+              style="width: {% if perf.latency_ms > 2000 %}100{% else %}{{ perf.latency_ms|default:0 }}{% endif %}%;"></div>
+          </div>
+          <div
+            style="display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.3rem;">
+            <span class="metric-label">Error Rate</span>
+            <span>{{ perf.error_rate|default:"0" }}%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill fill-red"
+              style="width: {{ perf.error_rate|default:'0' }}%; background: var(--accent-red);"></div>
+          </div>
+        </div>
+        {% else %}
+        <div class="metric-value" style="font-size: 1.5rem; color: var(--text-muted);">No Data</div>
+        <div class="metric-label">Awaiting initial evaluation</div>
+        {% endif %}
+      </div>
+
+      <!-- Card: Environment -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Environment Resources</div>
+          <div class="card-icon icon-orange">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+          </div>
+        </div>
+
+        {% if env %}
+        <ul class="stats-list" style="margin-top: 0;">
+          <li class="stats-item" style="flex-direction: column; border: none; padding-bottom: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
+              <span class="metric-label">CPU Usage</span>
+              <span>{{ env.cpu_usage }}%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill fill-blue" style="width: {{ env.cpu_usage }}%;"></div>
+            </div>
+          </li>
+          <li class="stats-item" style="flex-direction: column; border: none; padding-bottom: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
+              <span class="metric-label">Memory Usage</span>
+              <span>{{ env.memory_usage }}%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill fill-green" style="width: {{ env.memory_usage }}%;"></div>
+            </div>
+          </li>
+          <li class="stats-item" style="flex-direction: column; border: none; padding-bottom: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.3rem;">
+              <span class="metric-label">Disk Storage</span>
+              <span>{{ env.disk_usage }}%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill fill-orange" style="width: {{ env.disk_usage }}%;"></div>
+            </div>
+          </li>
+          <li class="stats-item" style="border: none; padding-top: 0.5rem;">
+            <span class="metric-label">Avg Response Time</span>
+            <span style="color: var(--accent-purple);">{{ env.response_time|default:"0" }} ms</span>
+          </li>
+        </ul>
+        {% else %}
+        <div class="metric-value" style="font-size: 1.5rem; color: var(--text-muted);">No Data</div>
+        <div class="metric-label">Agent telemetry disconnected</div>
+        {% endif %}
+      </div>
+
+      <!-- Card: Recent Predictions -->
+      <div class="card" style="grid-column: 1 / -1;">
+        <div class="card-header" style="margin-bottom: 1rem;">
+          <div class="card-title">Recent Model Transactions</div>
+        </div>
+        
+        {% if recent_tx %}
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem;">
+            <thead>
+              <tr style="border-bottom: 2px solid var(--card-border); color: var(--text-muted);">
+                <th style="padding: 0.75rem 0.5rem;">Timestamp</th>
+                <th style="padding: 0.75rem 0.5rem;">ID System</th>
+                <th style="padding: 0.75rem 0.5rem;">Input Features</th>
+                <th style="padding: 0.75rem 0.5rem;">Prediction</th>
+                <th style="padding: 0.75rem 0.5rem;">Confidence</th>
+                <th style="padding: 0.75rem 0.5rem;">Inf. Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tx in recent_tx %}
+              <tr style="border-bottom: 1px solid var(--card-border);">
+                <td style="padding: 0.75rem 0.5rem; color: var(--text-muted);">{{ tx.timestamp|date:"d M H:i" }}</td>
+                <td style="padding: 0.75rem 0.5rem;">{{ tx.id_sistem }}</td>
+                <td style="padding: 0.75rem 0.5rem; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ tx.input_features }}">{{ tx.input_features }}</td>
+                <td style="padding: 0.75rem 0.5rem; font-weight: 600; color: var(--accent-blue);">{{ tx.prediksi_model }}</td>
+                <td style="padding: 0.75rem 0.5rem;">{{ tx.confidence }}%</td>
+                <td style="padding: 0.75rem 0.5rem;">{{ tx.waktu_inferensi_ms }} ms</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="metric-label" style="text-align: center; padding: 2rem 0;">Belum ada riwayat transaksi model</div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+</body>
+
+</html>

@@ -1,0 +1,465 @@
+{% load static asset_tags %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menu Fitur - System Implementation Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% versioned_static 'menu-fitur.css' %}">
+
+  <style>
+    .ganti-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 13px; font-weight: 600; color: #2563eb;
+      text-decoration: none;
+      transition: all .2s;
+    }
+    .ganti-btn:hover { background: #dbeafe; border-color: #93c5fd; }
+    .ganti-btn svg { width: 13px; height: 13px; }
+
+    /* Detail Proyek Button */
+    .detail-proyek-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px;
+      border-radius: 99px;
+      background: linear-gradient(135deg, #eff6ff, #e0e7ff);
+      border: 1px solid #bfdbfe;
+      font-size: 13px; font-weight: 600; color: #2563eb;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+      white-space: nowrap;
+    }
+    .detail-proyek-btn:hover {
+      background: linear-gradient(135deg, #dbeafe, #c7d2fe);
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(37,99,235,0.15);
+    }
+    .detail-proyek-btn.is-active {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .detail-proyek-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* Expandable Detail Panel */
+    .detail-panel {
+      margin-top: 20px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 24px;
+      animation: detailSlideDown 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+    @keyframes detailSlideDown {
+      from { opacity: 0; transform: translateY(-12px); max-height: 0; }
+      to { opacity: 1; transform: translateY(0); max-height: 2000px; }
+    }
+    .detail-panel-inner {
+      display: flex; flex-direction: column; gap: 24px;
+    }
+    .detail-section {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+    }
+    .detail-section-title {
+      margin: 0 0 24px; font-size: 18px; font-weight: 700; color: #1e293b;
+      display: flex; align-items: center; gap: 12px;
+      padding-bottom: 16px; border-bottom: 2px solid #f1f5f9;
+    }
+    .detail-section-title::before {
+      content: ''; display: inline-block;
+      width: 4px; height: 18px;
+      background: #3b82f6; border-radius: 4px;
+    }
+    .detail-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .detail-item { display: flex; flex-direction: column; gap: 2px; }
+    .detail-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: #94a3b8;
+    }
+    .detail-value { font-size: 14px; font-weight: 600; color: #1e293b; }
+    .detail-desc {
+      margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: #475569;
+    }
+    .detail-blueprint-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #fff; text-decoration: none; font-size: 13px; font-weight: 600;
+      transition: all 0.2s;
+    }
+    .detail-blueprint-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37,99,235,0.25); }
+    .detail-ic-download {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px; border-radius: 8px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff; text-decoration: none; font-size: 13px; font-weight: 600;
+      transition: all 0.2s;
+    }
+    .detail-ic-download:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(16,185,129,0.25); }
+  </style>
+</head>
+<body>
+  {% include 'includes/header.html' %}
+
+  {% if ic_status_warning %}
+  <!-- IC Status Warning Popup -->
+  <div id="icStatusWarning" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div style="background: white; max-width: 460px; width: 90%; border-radius: 16px; padding: 32px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); text-align: center;">
+      <div style="width: 56px; height: 56px; border-radius: 50%; background: #fef3c7; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </div>
+      <h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 700; color: #1e293b;">Menunggu Intelligence Creation</h3>
+      <p style="color: #64748b; font-size: 14px; line-height: 1.6; margin-bottom: 24px;">{{ ic_status_warning }}</p>
+      <button onclick="document.getElementById('icStatusWarning').style.display='none'" style="padding: 10px 32px; border-radius: 10px; border: none; background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;">Mengerti</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <main class="menu-main">
+    <div class="menu-container">
+      <section class="project-status" aria-label="Status project">
+        <div class="status-head">
+          <h2 id="statusProjectName">{{ active_project_name|default:"Project aktif" }}</h2>
+          <div class="status-pill-group">
+            <p class="status-kicker">Status Project</p>
+            <div class="project-status-pill" id="projectStatusLabel">Belum Selesai</div>
+          </div>
+        </div>
+
+        <div class="status-actions" aria-label="Status project">
+          <button type="button" class="project-status-btn" data-status="maintenance">Maintenance</button>
+          <button type="button" class="project-status-btn" data-status="belum_selesai">Belum Selesai</button>
+          <button type="button" class="project-status-btn" data-status="selesai">Selesai</button>
+          <button type="button" class="detail-proyek-btn" id="btnToggleDetail" onclick="toggleProjectDetail()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12s-3.75 6.75-9.75 6.75S2.25 12 2.25 12z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            Detail Proyek
+          </button>
+        </div>
+
+        <!-- Expandable Detail Panel (Integration: IE/PM/IC data) -->
+        <div class="detail-panel" id="detailPanel" style="display: none;">
+          <div class="detail-panel-inner">
+            <!-- Project Info -->
+            <div class="detail-section">
+              <h4 class="detail-section-title">Informasi Proyek</h4>
+              <div class="detail-grid">
+                <div class="detail-item">
+                  <span class="detail-label">ID Project (PM)</span>
+                  <span class="detail-value" id="detailPmId">-</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Tanggal Mulai</span>
+                  <span class="detail-value" id="detailTglMulai">-</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Tanggal Akhir</span>
+                  <span class="detail-value" id="detailTglAkhir">-</span>
+                </div>
+              </div>
+              <div class="detail-item" style="margin-top: 12px;">
+                <span class="detail-label">Deskripsi</span>
+                <p class="detail-desc" id="detailDeskripsi">-</p>
+              </div>
+              <div id="detailBlueprintWrap" style="margin-top: 12px; display: none;">
+                <a href="#" target="_blank" id="detailBlueprintLink" class="detail-blueprint-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  Buka Blueprint
+                </a>
+              </div>
+            </div>
+
+            <!-- IC Model -->
+            <div class="detail-section">
+              <h4 class="detail-section-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Data Model AI (dari IC)
+              </h4>
+              <div id="detailIcModel">
+                <span style="color: #94a3b8; font-style: italic;">Belum ada model yang diterima dari IC.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="fitur-list" aria-label="Daftar fitur">
+        <a href="{% url 'implementation_log2' %}" class="fitur-list-item">
+          <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+          </div>
+          <div class="feature-copy">
+            <h3>Implementation Log</h3>
+            <p>Merekam aktivitas implementasi sistem cerdas</p>
+          </div>
+          <span class="feature-arrow" aria-hidden="true">›</span>
+        </a>
+
+        <a href="{% url 'model_transaction_log' %}" class="fitur-list-item">
+          <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V10.125" />
+              </svg>
+          </div>
+          <div class="feature-copy">
+            <h3>Model Transaction Logging</h3>
+            <p>Merekam data transaksi model baik fitur input maupun label output</p>
+          </div>
+          <span class="feature-arrow" aria-hidden="true">›</span>
+        </a>
+
+        <a href="{% url 'environment_monitoring' %}" class="fitur-list-item">
+          <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 01-3-3V3.75a3 3 0 013-3h13.5a3 3 0 013 3v7.5a3 3 0 01-3 3m-13.5 0A3 3 0 002.25 17.25v3.75a3 3 0 003 3h13.5a3 3 0 003-3v-3.75a3 3 0 00-3-3M6.75 6.75h.008v.008H6.75V6.75zm.008 10.5h-.008v-.008h.008v.008z" />
+              </svg>
+          </div>
+          <div class="feature-copy">
+            <h3>Environment Monitoring</h3>
+            <p>Merekam data lingkungan yang relevan dengan konteks implementasi sistem cerdas</p>
+          </div>
+          <span class="feature-arrow" aria-hidden="true">›</span>
+        </a>
+
+        <a href="{% url 'maintenance_notes' %}" class="fitur-list-item">
+          <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+              </svg>
+          </div>
+          <div class="feature-copy">
+            <h3>Maintenance Notes</h3>
+            <p>Merekam masukan catatan dari pemelihara sistem cerdas</p>
+          </div>
+          <span class="feature-arrow" aria-hidden="true">›</span>
+        </a>
+
+        <a href="{% url 'performance_monitoring' %}" class="fitur-list-item">
+          <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v5.25c0 .621-.504 1.125-1.125 1.125h-2.25A1.125 1.125 0 013 18.375v-5.25zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125v-9.75zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v14.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+          </div>
+          <div class="feature-copy">
+            <h3>Performance Monitoring</h3>
+            <p>Memantau kinerja sistem cerdas terpasang</p>
+          </div>
+          <span class="feature-arrow" aria-hidden="true">›</span>
+        </a>
+
+        <a href="{% url 'project_report' %}" class="fitur-list-item">
+          <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z" />
+              </svg>
+          </div>
+          <div class="feature-copy">
+            <h3>Project Report</h3>
+            <p>Laporan lengkap progress dan status project</p>
+          </div>
+          <span class="feature-arrow" aria-hidden="true">›</span>
+        </a>
+      </section>
+    </div>
+  </main>
+</body>
+<script>const SCRIPT_PREFIX = '{{ request.META.SCRIPT_NAME|default:"" }}';</script>
+<script>
+  const statusState = {
+    belum_selesai: {
+      label: 'Belum Selesai',
+      className: 'is-pending'
+    },
+    maintenance: {
+      label: 'Maintenance',
+      className: 'is-maintenance'
+    },
+    selesai: {
+      label: 'Selesai',
+      className: 'is-complete'
+    }
+  };
+
+  const INITIAL_PROJECT_ID = '{{ active_project_id|default:""|escapejs }}';
+  const INITIAL_PROJECT_NAME = '{{ active_project_name|default:""|escapejs }}';
+  let activeProjectId = INITIAL_PROJECT_ID || '-';
+
+  function getStatusStorageKey(projectId) {
+    return `project-status:${projectId || '-'}`;
+  }
+
+  function applyProjectStatus(status) {
+    const normalizedStatus = statusState[status] ? status : 'belum_selesai';
+    const config = statusState[normalizedStatus];
+    const statusPanel = document.querySelector('.project-status');
+    const statusLabel = document.getElementById('projectStatusLabel');
+
+    statusPanel.classList.remove('is-pending', 'is-maintenance', 'is-complete');
+    statusPanel.classList.add(config.className);
+    statusLabel.textContent = config.label;
+
+    document.querySelectorAll('.project-status-btn').forEach((button) => {
+      button.classList.toggle('is-active', button.dataset.status === normalizedStatus);
+    });
+
+    localStorage.setItem(getStatusStorageKey(activeProjectId), normalizedStatus);
+  }
+
+  function formatSimpleDate(value) {
+    if (!value || value === '-') return '-';
+    try {
+      return new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric'
+      }).format(new Date(`${value}T00:00:00`));
+    } catch { return value; }
+  }
+
+  function autoUpdateProjectStatus(progress) {
+    const statusPanel = document.querySelector('.project-status');
+    const statusLabel = document.getElementById('projectStatusLabel');
+    
+    statusPanel.classList.remove('is-pending', 'is-maintenance', 'is-complete');
+    
+    let statusText = 'Belum ada data';
+    let className = 'is-pending';
+    
+    if (progress && progress.total > 0) {
+      if (progress.all_done) {
+        statusText = 'Selesai';
+        className = 'is-complete';
+      } else if (progress.done > 0 || progress.in_progress > 0) {
+        statusText = `Sedang Berjalan (${progress.done}/${progress.total} selesai)`;
+        className = 'is-maintenance';
+      } else {
+        statusText = 'Menunggu IC';
+        className = 'is-pending';
+      }
+    }
+    
+    statusPanel.classList.add(className);
+    statusLabel.textContent = statusText;
+    
+    // Sync to PM via API
+    if (activeProjectId && progress && progress.total > 0) {
+      fetch(SCRIPT_PREFIX + '/api/projects/sync-pm/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ie_project_id: activeProjectId,
+          status: statusText
+        })
+      }).catch(err => console.error('Sync error:', err));
+    }
+  }
+
+  // Load active project from session
+  let currentProjectData = null;
+
+  async function loadCurrentProject() {
+    try {
+      const res = await fetch(SCRIPT_PREFIX + '/api/projects/current/', {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      currentProjectData = data;
+      const id = data.project_id || INITIAL_PROJECT_ID || '-';
+      const name = data.project_name || data.nama || data.project_id || INITIAL_PROJECT_NAME || 'Project aktif';
+      activeProjectId = id;
+      document.getElementById('statusProjectName').textContent = name;
+      applyProjectStatus(localStorage.getItem(getStatusStorageKey(id)) || 'belum_selesai');
+
+      // Fetch phase progress from log completion
+      await loadPhaseProgress();
+    } catch {
+      document.getElementById('statusProjectName').textContent = INITIAL_PROJECT_NAME || INITIAL_PROJECT_ID || 'Project aktif';
+      applyProjectStatus('belum_selesai');
+    }
+  }
+
+  async function loadPhaseProgress() {
+    try {
+      const res = await fetch(SCRIPT_PREFIX + '/api/logs/phase-progress/', {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!res.ok) return;
+      const progress = await res.json();
+      autoUpdateProjectStatus(progress);
+    } catch (e) {
+      console.log('[PhaseProgress] Could not load:', e);
+    }
+  }
+
+  // Toggle detail panel
+  function toggleProjectDetail() {
+    const panel = document.getElementById('detailPanel');
+    const btn = document.getElementById('btnToggleDetail');
+    const isVisible = panel.style.display !== 'none';
+
+    if (isVisible) {
+      panel.style.display = 'none';
+      btn.classList.remove('is-active');
+    } else {
+      populateDetailPanel();
+      panel.style.display = 'block';
+      btn.classList.add('is-active');
+      setTimeout(() => {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+  }
+
+  function populateDetailPanel() {
+    const p = currentProjectData;
+    if (!p) return;
+
+    document.getElementById('detailPmId').textContent = p.pm_project_id || '-';
+    document.getElementById('detailTglMulai').textContent = p.tgl_mulai || '-';
+    document.getElementById('detailTglAkhir').textContent = p.tgl_akhir || '-';
+    document.getElementById('detailDeskripsi').textContent = p.deskripsi || 'Tidak ada deskripsi.';
+
+    const bpWrap = document.getElementById('detailBlueprintWrap');
+    const bpLink = document.getElementById('detailBlueprintLink');
+    if (p.link_blueprint) {
+      bpLink.href = p.link_blueprint;
+      bpWrap.style.display = 'block';
+    } else {
+      bpWrap.style.display = 'none';
+    }
+
+    const icEl = document.getElementById('detailIcModel');
+    if (p.has_model && p.model_url) {
+      icEl.innerHTML = `<a href="${p.model_url}" download class="detail-ic-download">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Unduh Model (.pkl)
+      </a>`;
+    } else {
+      icEl.innerHTML = '<span style="color: #94a3b8; font-style: italic;">Belum ada model yang diterima dari IC.</span>';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.project-status-btn').forEach((button) => {
+      button.addEventListener('click', () => applyProjectStatus(button.dataset.status));
+    });
+
+    loadCurrentProject();
+  });
+</script>
+</html>

@@ -1,0 +1,16 @@
+__pycache__
+*.py[cod]
+*.pyo
+.git
+.gitignore
+.vscode
+*.md
+!requirements.txt
+db.sqlite3
+venv/
+env/
+*.log
+*.pyc
+.DS_Store
+__MACOSX/
+.github/
