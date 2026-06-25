@@ -104,10 +104,10 @@ Aplikasi web ini merupakan sistem utama untuk subsistem **Implementation**, yang
 
 ```bash
 # Clone repository
-git clone <repository-url>
+git clone https://github.com/faturrachmanhuda/implementation-web.git
 
 # Masuk ke direktori proyek
-cd "Implementation/main_web"
+cd implementation-web
 
 # Buat virtual environment
 python -m venv venv
@@ -259,10 +259,10 @@ Implementation merupakan subsistem terakhir dalam pipeline dan menerima data dar
 
 | Subsistem | Web | Mobile |
 |-----------|-----|--------|
-| Intelligence Engineering | [Repository](../../Intelligence%20Engineering/ie_project) | [GitHub](https://github.com/faturrachmanhuda/intelligence-engineering-mobile) |
-| Project Management | [Repository](../../Project%20Management/backend) | [GitHub](https://github.com/faturrachmanhuda/project-management-mobile) |
-| Intelligence Creation | [Repository](../../Intelligence%20Creation) | [GitHub](https://github.com/faturrachmanhuda/intelligence-creation-mobile) |
-| Dataset Management | [Repository](../../Dataset%20Management) | [GitHub](https://github.com/faturrachmanhuda/dataset-management-mobile) |
+| Intelligence Engineering | [GitHub](https://github.com/faturrachmanhuda/intelligence-engineering-web) | [GitHub](https://github.com/faturrachmanhuda/intelligence-engineering-mobile) |
+| Project Management | [GitHub](https://github.com/faturrachmanhuda/project-management-web) | [GitHub](https://github.com/faturrachmanhuda/project-management-mobile) |
+| Intelligence Creation | [GitHub](https://github.com/faturrachmanhuda/intelligence-creation-web) | [GitHub](https://github.com/faturrachmanhuda/intelligence-creation-mobile) |
+| Dataset Management | [GitHub](https://github.com/faturrachmanhuda/dataset-management-web) | [GitHub](https://github.com/faturrachmanhuda/dataset-management-mobile) |
 | Implementation | *You are here* | [GitHub](https://github.com/faturrachmanhuda/implementation-mobile) |
 
 ## Tim Pengembang
