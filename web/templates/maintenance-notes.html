@@ -436,7 +436,7 @@
         formData.append('lampiran', file);
       });
 
-      const url = editId ? `/api/notes/update/${editId}/` : '/api/notes/create/';
+      const url = editId ? `${SCRIPT_PREFIX}/api/notes/update/${editId}/` : `${SCRIPT_PREFIX}/api/notes/create/`;
       const res = await fetch(url, {
         method: 'POST',
         headers: {

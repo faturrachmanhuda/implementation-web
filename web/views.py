@@ -153,7 +153,7 @@ def _serialize_log(log):
             ).order_by('-sent_at').first()
             if rm and rm.model_file:
                 download_model_id = rm.id
-                download_url = f"/api/download-model/{rm.id}/"
+                download_url = reverse('download_model_file', args=[rm.id])
     except Exception:
         pass
     
@@ -329,6 +329,24 @@ def _avg(values):
 
 
 def _project_metadata(project_id, project_name=""):
+    try:
+        from django.db.models import Q
+        p = ImplementationProject.objects.filter(Q(ie_project_id=project_id) | Q(pm_project_id=project_id)).first()
+        if p:
+            tim_str = ", ".join(p.tim_pelaksana) if isinstance(p.tim_pelaksana, list) else str(p.tim_pelaksana)
+            anggota_count = len(p.tim_pelaksana) if isinstance(p.tim_pelaksana, list) else 0
+            return {
+                "id": project_id,
+                "nama": p.nama_proyek or project_name or project_id,
+                "created_at": p.tgl_mulai.isoformat() if p.tgl_mulai else (p.created_at.strftime("%Y-%m-%d") if p.created_at else ""),
+                "deskripsi": p.deskripsi or "-",
+                "status": p.project_status or "-",
+                "deadline": p.tgl_akhir.isoformat() if p.tgl_akhir else "-",
+                "tim": tim_str or "-",
+                "anggota": str(anggota_count) if anggota_count else "-",
+            }
+    except Exception:
+        pass
     project = next(
         (item.copy() for item in DUMMY_PROJECTS if str(item.get("id", "")) == project_id),
         None,
@@ -1254,7 +1272,7 @@ def create_note_api(request):
                         file_name = Path(att.file.name).name
                         attachment_list.append({
                             "name": file_name,
-                            "url": f"http://nginx/tif2/implementation{att.file.url}",
+                            "url": att.file.url,
                             "is_image": Path(file_name).suffix.lower() in {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'},
                         })
                 
@@ -1666,7 +1684,7 @@ def sync_pm_api(request):
                 'project_name': p.nama_proyek or '',
                 'print': '1'
             })
-            link_url = f"http://nginx/tif2/implementation/project-report/?{report_params}"
+            link_url = f"/tif2/implementation/project-report/?{report_params}"
             link_title = "Buka Laporan Implementasi"
             
             pm_payload = {
@@ -2379,9 +2397,10 @@ def update_project_status_api(request):
                     )
             
             if new_status == "Ready":
-                # Mark all in-progress logs for this project as selesai
+                # Mark the specific system's in-progress log as selesai (not all logs!)
                 logs_to_complete = ImplementationLog.objects.filter(
                     project_id=project_id_for_log,
+                    nama_sistem=system_name,
                     status="proses"
                 )
                 for log in logs_to_complete:
